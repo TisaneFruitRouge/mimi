@@ -9,12 +9,15 @@
 /* Begin PBXBuildFile section */
 		0362A64DE62228C1507EBA19 /* PeopleSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A113282FB863BE461F768D01 /* PeopleSettingsTests.swift */; };
 		043E80C8E0709C78FCE5C081 /* PrivacySettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C66F126D8A61D1EE5695A2A /* PrivacySettingsView.swift */; };
+		08530664A74C69DA16AEFA10 /* DemoSamples.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6C9603F3E26D5A673846292 /* DemoSamples.swift */; };
 		08E0C35DB04E4D0ADE081E65 /* CalendarChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB953CFD30DE13B1FC473DC4 /* CalendarChrome.swift */; };
 		0D7E3F2B0739C664D6E593E5 /* MimiAPI+Calendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4859FE9877C3B9DF56B4A868 /* MimiAPI+Calendar.swift */; };
 		0F77E266D56004CC38FAD586 /* MessageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CB6B548EC877A3B87C728AB /* MessageView.swift */; };
 		1683A29AA60F231284007C8C /* PeopleFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 081C84F71D70760932FD9F7C /* PeopleFlow.swift */; };
 		16879E0435D4D3F9D22191B9 /* MailFolderEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E35EC5579E5E974AFC57021 /* MailFolderEditor.swift */; };
+		1CF5A7CA49294A1105080B5C /* DemoLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6EC9C5BA8512B23466DFC929 /* DemoLink.swift */; };
 		1DA626A80FFAB78F78466915 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 991BBBF73F27B6F3675F7F08 /* AppModel.swift */; };
+		1F035ABE4904983CDB258C07 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 111B23E3343A7772B8614105 /* PrivacyInfo.xcprivacy */; };
 		237E79C300C99439B4CA7A39 /* MimiAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E2E121E2F7913C46E569184 /* MimiAPI.swift */; };
 		26A594DF5F74C6EC28877B9F /* MailWebPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4792732E6C2761C6D55E6056 /* MailWebPageTests.swift */; };
 		26E9F4E758FB4DCCA137E706 /* CalendarWalkthroughTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B16D540B1566C1028F25B0B2 /* CalendarWalkthroughTests.swift */; };
@@ -68,15 +71,18 @@
 		ADFB3C8F53E3D622DBDB8D6D /* PersonForms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41115A3C5078E002F58523B0 /* PersonForms.swift */; };
 		B00EF10CA19AC65119ACD999 /* CalendarMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2047A62BA87CB69032B6B2B /* CalendarMath.swift */; };
 		B1AF6CE934DC1DBDED9FD2CE /* ConnectionsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E71ADBF126FC6D939320DC /* ConnectionsSettingsView.swift */; };
+		B37D155576DA0CC0A4BA90AA /* DemoWalkthroughTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3CED68D3BE39343D200AB6A5 /* DemoWalkthroughTests.swift */; };
 		B72E3BEBF4A12B84790C9FE0 /* EventDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EC352169D1F89E851B9984A /* EventDetailView.swift */; };
 		B93416B1AA52F3F1111B52CA /* DaemonLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C44E04DF9F1F2CF7899660C /* DaemonLink.swift */; };
 		BBB310994F992190E2246CD5 /* MimiAPI+Mail.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3A92240A373B1B555747858 /* MimiAPI+Mail.swift */; };
 		BC092006A9421D0A3F1FF845 /* MailText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E48281E9093D88DB3A97BCF /* MailText.swift */; };
 		BD679C384F255B4A71BA2F19 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9C17D0D8C8E223E3FEE8291 /* WelcomeView.swift */; };
 		BEEA26B3DBC96D8001D85497 /* NotificationsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E7D7F77A4E4896A691CAF24 /* NotificationsSettingsView.swift */; };
+		BF0406A1C0E9BC337750FA14 /* DemoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68B75509C2C825633C2A444A /* DemoTests.swift */; };
 		C0A3B1F1F1773C47EBE37115 /* ActionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F98F7E51564F8F806E8DDDFF /* ActionsView.swift */; };
 		C1641D7FE43EC5EC30EB903E /* SettingsData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EDCED8EB311DA34AE857CB8 /* SettingsData.swift */; };
 		C57E9CB2E6EA0477043338FB /* Mail.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA923574987297FC53394234 /* Mail.swift */; };
+		C775A6C26716D685402E4433 /* DemoData.json in Resources */ = {isa = PBXBuildFile; fileRef = 23A910875E3EC6F88AC934E8 /* DemoData.json */; };
 		C950102985458C26A715C18A /* MailListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53769EFA7005630ADB50D3A9 /* MailListView.swift */; };
 		D16D9E61D72BDEEBF8FF3B0B /* MailWalkthroughTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EA615912B653EA23664C2C0 /* MailWalkthroughTests.swift */; };
 		DC9BEA08031B15EEAF2B252A /* MailFolderLooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E2951E762B1BE88E5F8C62F /* MailFolderLooks.swift */; };
@@ -87,6 +93,7 @@
 		EF01E23DC54C37B40D0203BC /* ScheduleDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA45CCA7A3DDAA2801CFBEAF /* ScheduleDraft.swift */; };
 		EFD7A143F4022770CB276C73 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B7E1371A52B71BE1D034D3D /* CalendarStore.swift */; };
 		F44A701468A8F3A900F62C71 /* MimiAPI+Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 098999EDED58763A334D6882 /* MimiAPI+Settings.swift */; };
+		F6CECB3203A1DFDB191DDB60 /* ComputerLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F2AE5D35CCAC4D0FF906B6A /* ComputerLink.swift */; };
 		F8BF2BDF85F0FC4ADBC1F518 /* MemorySettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 577308B8063CE68FD23A7C76 /* MemorySettingsView.swift */; };
 		F9CDF3D07BD4CC3F995FDE49 /* PermissionsSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B51DDB41791BD73CFAA4DB5 /* PermissionsSettingsView.swift */; };
 		FC179B7741C16085F6DA0B6E /* People.swift in Sources */ = {isa = PBXBuildFile; fileRef = 599B214F0977BD791F70F33A /* People.swift */; };
@@ -122,9 +129,11 @@
 		0E51774B4A852AE5C12BD110 /* MailTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailTests.swift; sourceTree = "<group>"; };
 		0F0737723770F044533D0A1E /* AgendaList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgendaList.swift; sourceTree = "<group>"; };
 		10D6113F829ABF1537D243F4 /* MailMessageBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailMessageBody.swift; sourceTree = "<group>"; };
+		111B23E3343A7772B8614105 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1D243A1C23A2E25DF4304B92 /* ActionArguments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionArguments.swift; sourceTree = "<group>"; };
 		1EA615912B653EA23664C2C0 /* MailWalkthroughTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailWalkthroughTests.swift; sourceTree = "<group>"; };
 		23347BB42E74954E0E35C79C /* Calendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Calendar.swift; sourceTree = "<group>"; };
+		23A910875E3EC6F88AC934E8 /* DemoData.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = DemoData.json; sourceTree = "<group>"; };
 		28CAAAA64769C20F7E2FA480 /* ConversationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversationsView.swift; sourceTree = "<group>"; };
 		2B7E1371A52B71BE1D034D3D /* CalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStore.swift; sourceTree = "<group>"; };
 		2C30D7C0D2554C5520809D27 /* Mimi.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Mimi.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -132,6 +141,7 @@
 		31601E6483E77D8A2C7834CF /* DayTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayTimeline.swift; sourceTree = "<group>"; };
 		34D290F57CAF5F711269C458 /* MimiTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MimiTests.swift; sourceTree = "<group>"; };
 		3716683E60317F918302F915 /* MailComposeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailComposeView.swift; sourceTree = "<group>"; };
+		3CED68D3BE39343D200AB6A5 /* DemoWalkthroughTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoWalkthroughTests.swift; sourceTree = "<group>"; };
 		3EE177F34360A4D23814B485 /* PersonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonView.swift; sourceTree = "<group>"; };
 		3F4E040DCD4E20E7AF9DD012 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		41115A3C5078E002F58523B0 /* PersonForms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonForms.swift; sourceTree = "<group>"; };
@@ -145,13 +155,16 @@
 		5B51DDB41791BD73CFAA4DB5 /* PermissionsSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionsSettingsView.swift; sourceTree = "<group>"; };
 		61F5673CEC7CBA0DAD5B763E /* GeneralSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsView.swift; sourceTree = "<group>"; };
 		63B557E781E38E193921CDD8 /* RemindersView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemindersView.swift; sourceTree = "<group>"; };
+		68B75509C2C825633C2A444A /* DemoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoTests.swift; sourceTree = "<group>"; };
 		6B94FABD767B5D79EA1840DD /* MimiTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MimiTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6C66F126D8A61D1EE5695A2A /* PrivacySettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacySettingsView.swift; sourceTree = "<group>"; };
 		6CB6B548EC877A3B87C728AB /* MessageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageView.swift; sourceTree = "<group>"; };
 		6E2951E762B1BE88E5F8C62F /* MailFolderLooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailFolderLooks.swift; sourceTree = "<group>"; };
+		6EC9C5BA8512B23466DFC929 /* DemoLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoLink.swift; sourceTree = "<group>"; };
 		6FA98F052843C43A164D2FB2 /* ConnectFlows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectFlows.swift; sourceTree = "<group>"; };
 		7478622BA2FFA30FAB486AB2 /* ScheduleEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleEditor.swift; sourceTree = "<group>"; };
 		7E35EC5579E5E974AFC57021 /* MailFolderEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailFolderEditor.swift; sourceTree = "<group>"; };
+		7F2AE5D35CCAC4D0FF906B6A /* ComputerLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComputerLink.swift; sourceTree = "<group>"; };
 		82B9E989720EDD9A863CD823 /* MergeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MergeViews.swift; sourceTree = "<group>"; };
 		83B6958E8EA884747E0DF12B /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		8BF4C0CBD5260865DE31FAF5 /* MarkdownText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownText.swift; sourceTree = "<group>"; };
@@ -174,6 +187,7 @@
 		B16D540B1566C1028F25B0B2 /* CalendarWalkthroughTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarWalkthroughTests.swift; sourceTree = "<group>"; };
 		B3C90E96DEE5568750DD5A87 /* PeopleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PeopleView.swift; sourceTree = "<group>"; };
 		B5AB989E8F33AAAD708557CE /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B6C9603F3E26D5A673846292 /* DemoSamples.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoSamples.swift; sourceTree = "<group>"; };
 		BCB3D36CA31BBBC5F1269C32 /* EventActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EventActions.swift; sourceTree = "<group>"; };
 		C05CC12A5AA3A10F26C290E1 /* MailDraftCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailDraftCard.swift; sourceTree = "<group>"; };
 		C3A92240A373B1B555747858 /* MimiAPI+Mail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MimiAPI+Mail.swift"; sourceTree = "<group>"; };
@@ -221,6 +235,7 @@
 			isa = PBXGroup;
 			children = (
 				CB64C938A0531D399045C0BB /* CalendarTests.swift */,
+				68B75509C2C825633C2A444A /* DemoTests.swift */,
 				0E51774B4A852AE5C12BD110 /* MailTests.swift */,
 				4792732E6C2761C6D55E6056 /* MailWebPageTests.swift */,
 				34D290F57CAF5F711269C458 /* MimiTests.swift */,
@@ -232,6 +247,7 @@
 		1101140AA59675C52B7F8BA7 /* Connection */ = {
 			isa = PBXGroup;
 			children = (
+				7F2AE5D35CCAC4D0FF906B6A /* ComputerLink.swift */,
 				0C44E04DF9F1F2CF7899660C /* DaemonLink.swift */,
 				C90A8CEE9691A565B2C1F822 /* Keychain.swift */,
 				4E2E121E2F7913C46E569184 /* MimiAPI.swift */,
@@ -390,6 +406,16 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		DD91DA314E1172BD6A12D53B /* Demo */ = {
+			isa = PBXGroup;
+			children = (
+				23A910875E3EC6F88AC934E8 /* DemoData.json */,
+				6EC9C5BA8512B23466DFC929 /* DemoLink.swift */,
+				B6C9603F3E26D5A673846292 /* DemoSamples.swift */,
+			);
+			path = Demo;
+			sourceTree = "<group>";
+		};
 		E435C386DA8803C4F895FC2D /* Config */ = {
 			isa = PBXGroup;
 			children = (
@@ -403,8 +429,10 @@
 			children = (
 				974CD88FA4A66803E01BED12 /* Assets.xcassets */,
 				0E4DC312712BAF6740119236 /* Info.plist */,
+				111B23E3343A7772B8614105 /* PrivacyInfo.xcprivacy */,
 				BA755654D77BB5EF6513DDB7 /* App */,
 				1101140AA59675C52B7F8BA7 /* Connection */,
+				DD91DA314E1172BD6A12D53B /* Demo */,
 				914DD07D83F966D195A231E3 /* Design */,
 				B0B7C087B15FB11B0583AF34 /* Features */,
 				7FF1B17C51F336283B7FE318 /* Models */,
@@ -449,6 +477,7 @@
 			isa = PBXGroup;
 			children = (
 				B16D540B1566C1028F25B0B2 /* CalendarWalkthroughTests.swift */,
+				3CED68D3BE39343D200AB6A5 /* DemoWalkthroughTests.swift */,
 				1EA615912B653EA23664C2C0 /* MailWalkthroughTests.swift */,
 				E4FA73CE4866B3D97446486B /* PeopleSettingsWalkthroughTests.swift */,
 				9AC04CE41B1F05C9EBF37655 /* WalkthroughTests.swift */,
@@ -567,6 +596,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				400D01E6C1980737F95FBC9E /* Assets.xcassets in Resources */,
+				C775A6C26716D685402E4433 /* DemoData.json in Resources */,
+				1F035ABE4904983CDB258C07 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -578,6 +609,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				26E9F4E758FB4DCCA137E706 /* CalendarWalkthroughTests.swift in Sources */,
+				B37D155576DA0CC0A4BA90AA /* DemoWalkthroughTests.swift in Sources */,
 				D16D9E61D72BDEEBF8FF3B0B /* MailWalkthroughTests.swift in Sources */,
 				72AAF121566801BF7A542B47 /* PeopleSettingsWalkthroughTests.swift in Sources */,
 				94E621B047A3C263FB97EB0B /* WalkthroughTests.swift in Sources */,
@@ -589,6 +621,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				79A4BEE9B7EBE8ABF216FECF /* CalendarTests.swift in Sources */,
+				BF0406A1C0E9BC337750FA14 /* DemoTests.swift in Sources */,
 				58DBA81A8204A02D70756A5D /* MailTests.swift in Sources */,
 				26A594DF5F74C6EC28877B9F /* MailWebPageTests.swift in Sources */,
 				E20B695F0B42467D37324D93 /* MimiTests.swift in Sources */,
@@ -614,11 +647,14 @@
 				EB528EDB0E3307DC76848D89 /* Chat.swift in Sources */,
 				4679EEA90DA843FF808F09B6 /* ChatView.swift in Sources */,
 				E28FC9FB29BBE5260173D7F8 /* Composer.swift in Sources */,
+				F6CECB3203A1DFDB191DDB60 /* ComputerLink.swift in Sources */,
 				5DB10E4B6620C61F3B78424F /* ConnectFlows.swift in Sources */,
 				B1AF6CE934DC1DBDED9FD2CE /* ConnectionsSettingsView.swift in Sources */,
 				808B9ADFE9B836E90C1BAFE5 /* ConversationsView.swift in Sources */,
 				B93416B1AA52F3F1111B52CA /* DaemonLink.swift in Sources */,
 				FEE7B78A6A673F585C2C2DDF /* DayTimeline.swift in Sources */,
+				1CF5A7CA49294A1105080B5C /* DemoLink.swift in Sources */,
+				08530664A74C69DA16AEFA10 /* DemoSamples.swift in Sources */,
 				835AF9A18C172D9E174AC9F7 /* EventActions.swift in Sources */,
 				B72E3BEBF4A12B84790C9FE0 /* EventDetailView.swift in Sources */,
 				A32D751E6E1FAD41CE6972FC /* EventEditor.swift in Sources */,

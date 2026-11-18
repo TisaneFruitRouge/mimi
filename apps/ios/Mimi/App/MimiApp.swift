@@ -11,7 +11,12 @@ struct MimiApp: App {
                 .environment(model)
                 .tint(Color.ink)
                 .onOpenURL { url in
-                    if let link = PairingLink(url) { model.incomingLink = link }
+                    guard let link = PairingLink(url) else { return }
+                    Task {
+                        // A real pairing code ends the demo.
+                        if model.isDemo { await model.unpair() }
+                        model.incomingLink = link
+                    }
                 }
                 .task { await model.refresh() }
                 .onChange(of: scenePhase) { old, new in
