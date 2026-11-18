@@ -17,6 +17,8 @@
 //   {"key": {"key": "k", "code": "KeyK", "vk": 75, "ctrl": true}}
 //   {"type": "text"}                               into the focused element
 //   {"shot": "/path/out.png"}
+//   {"size": [1100, 720]}                          resize the window (default 1440x900)
+//   {"hover": {"css": "…", "text": "…"}}           move the pointer over the first match
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 const [url, stepsFile, profile] = process.argv.slice(2);
@@ -46,6 +48,16 @@ for (const s of steps) {
     await sleep(2000);
   }
   if (s.wait) await sleep(s.wait);
+  if (s.size) {
+    await send("Emulation.setDeviceMetricsOverride", { width: s.size[0], height: s.size[1], deviceScaleFactor: 1, mobile: false });
+    await sleep(400);
+  }
+  if (s.hover) {
+    const box = await evaluate(`(() => { const el = [...document.querySelectorAll(${JSON.stringify(s.hover.css ?? "button")})].find(e => !${JSON.stringify(s.hover.text ?? null)} || e.textContent.includes(${JSON.stringify(s.hover.text ?? "")})); if (!el) return null; const r = el.getBoundingClientRect(); return {x: r.x + r.width/2, y: r.y + r.height/2}; })()`);
+    if (!box) console.log("hover target not found", JSON.stringify(s.hover));
+    else await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: box.x, y: box.y });
+    await sleep(400);
+  }
   if (s.eval) console.log(JSON.stringify(await evaluate(s.eval)));
   for (const [key, button] of [["click", "left"], ["rightclick", "right"]]) {
     const target = s[key];

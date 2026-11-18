@@ -6,8 +6,10 @@ made on this computer, by models Mimi downloads once; nothing is sent anywhere. 
 daemon side is `crates/core/src/voice/` (with `channels/voice.rs` for the messaging
 apps), the UI is `features/chat/voice.tsx` (microphone), `features/chat/read-aloud.tsx`
 and `lib/speech.ts` (reading aloud), `lib/recorder.ts` (recording) and
-`features/voice/voice-view.tsx` (Settings › Voice). A live conversation mode (talking
-back and forth hands-free) is planned for later; this is its groundwork.
+`features/voice/voice-view.tsx` (Settings › Voice; the speech pack in use is labelled
+"In use", or "Chosen, not downloaded yet" beside its Download button). A live
+conversation mode (talking back and forth hands-free) is planned for later; this is its
+groundwork.
 
 ## Rules
 

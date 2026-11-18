@@ -320,7 +320,8 @@ username).
 
 ## Sorting
 
-`triage.rs`, `Settings.mail_sorting` (Settings › Privacy). `triage::run` wakes after a
+`triage.rs`, `Settings.mail_sorting` (Settings › Email; Privacy keeps a row saying who
+sorts new mail, with its locality badge, that leads there). `triage::run` wakes after a
 pass that changed something (and every 5 minutes). While sorting is on and a model is
 set up, it takes the newest unsorted Inbox conversation from the last 14 days, one at a
 time, waiting while a chat reply is being written.
@@ -336,9 +337,9 @@ time, waiting while a chat reply is being written.
 ## Jev as the sorter
 
 `jev.rs`, `Settings.mail_sorter`. The user's own model sorts by default. In Settings ›
-Privacy they may choose Jev instead: TypeSafe's cloud decision model
+Email they may choose Jev instead: TypeSafe's cloud decision model
 (`POST https://api.typesafe.ai/v1/systemone`), with their own key. It's shown with the
-cloud badge there and in the Mail panel.
+cloud badge there, in Settings › Privacy and in the Mail panel.
 
 - The key is checked with TypeSafe before it's saved, and kept in the `settings` table
   row `jev`, never in `Settings`, which clients read.
@@ -646,7 +647,7 @@ the draft cards' Send buttons call `POST /v1/mail/outbox` (a `NewOutgoingMail`: 
 `MailDraft` and an optional `send_at`).
 
 - **Undo send.** Without `send_at`, the message waits `Settings.undo_send_secs` (Off, 5,
-  10, 20 or 30 seconds; default 10; Settings › General › Email) in the outbox
+  10, 20 or 30 seconds; default 10; Settings › Email) in the outbox
   (`kind: undo`), then goes. With it off, it's sent at once as before. The app shows
   "Sending…" with Undo; Undo (`DELETE /v1/mail/outbox/{id}`) returns the draft, which
   goes back into the editor it came from (`useDraftHome`: the reply box of that
@@ -851,7 +852,7 @@ sidebar's "Keyboard shortcuts" or "Press ? for keyboard shortcuts" when nothing 
 ## Signatures
 
 `mail/signature.rs`, `api/mail_signature.rs`, `features/mail/signature.ts` (pure),
-`use-signature.ts`, `signature-settings.tsx`. Settings › General › Signature (shown once
+`use-signature.ts`, `signature-settings.tsx`. Settings › Email › Signature (shown once
 an email account is connected).
 
 - **The setting** (`MailSignatures`, `GET|PUT /v1/mail/signatures`): one signature for
@@ -950,7 +951,12 @@ notification publishes `open_mail`.
   on" addresses; with the sorting model's locality), the conversation list with
   one-line summaries and search across all mail, and the reader (Reply, Summarize,
   Archive, Flag, Mark as unread, Ask the assistant; a reply box that can draft the answer
-  with the model; Send only by the user). Mailboxes also lists Flagged.
+  with the model; Send only by the user). Mailboxes also lists Flagged. While a search
+  is typed no view is marked as current (results come from everywhere) and the open
+  conversation is left; one opened from the results stays. When the list is empty the
+  reader says the same as the list rather than "Choose a conversation". In Sent every
+  row reads "To …". In a narrow window the title's menu lists the same views with the
+  same counts, and ticks the one on show.
 - `flag.tsx`: flagging (`useFlagThread`, the row's star); see [Flags](#flags).
 - `message-body.tsx`: how a message is shown (Text · Formatted · Original).
 - `older-mail.tsx`: "Search older mail" under search results, and what the servers found.
@@ -965,7 +971,13 @@ notification publishes `open_mail`.
 - `unsubscribe.tsx`: the reader's Unsubscribe button and its sheet (see
   [Unsubscribing](#unsubscribing)).
 - `mail-notifications.tsx`: the New email group of Settings › Reminders & notifications
-  (which mail, and whether to show who and what).
+  (which mail, and whether to show who and what). Settings › Email has a row that leads
+  there.
+- Settings › Email (`EmailSettings` in `features/shell/settings-view.tsx`,
+  `#/settings/email`) holds every email setting in one place: Sorting
+  (`MailSortingGroup`, with the Jev key), Undo send, Signature, and the row to the
+  new-mail notification choices. Without an email account it says so and offers
+  Connections.
 - `send-later.tsx`: the Send later menu and time picker, the "Sending…" toast with Undo,
   the Scheduled view, the Undo send setting (see
   [Undo send and send later](#undo-send-and-send-later)).

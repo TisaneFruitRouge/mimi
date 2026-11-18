@@ -1,3 +1,4 @@
+import { DATE_LOCALE } from "@/lib/dates";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -8,7 +9,7 @@ import {
   Merge,
   MessageSquare,
   MoreHorizontal,
-  Pencil,
+  TextCursorInput,
   Plus,
   Sparkles,
   Trash2,
@@ -18,7 +19,7 @@ import { toast } from "sonner";
 import type { CalendarEvent } from "@/bindings/CalendarEvent";
 import type { Person } from "@/bindings/Person";
 import { Grouped, IconTile, Row, Section } from "@/components/page";
-import { PersonAvatar } from "@/components/people";
+import { PersonAvatar, shortName } from "@/components/people";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -36,7 +37,7 @@ import { showMailThread } from "@/features/mail/mail-view";
 import { AssistantAccess } from "@/features/people/assistant-access";
 import { HandleForm, HandleRow, sourcesLine } from "@/features/people/person-dialogs";
 import { ScheduleDialog } from "@/features/reminders/schedule-dialog";
-import { when } from "@/features/reminders/time";
+import { listDate, when } from "@/features/reminders/time";
 import type { Section as Place } from "@/features/shell/top-bar";
 import { DaemonError, api, keys } from "@/lib/api";
 import { type Draft, mentionDraft } from "@/lib/draft";
@@ -82,7 +83,7 @@ export function PersonPage({
 
   return (
     <div className="h-full overflow-y-auto" onScroll={onScroll}>
-      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-9 px-8 pt-[92px] pb-20">
+      <div className="mx-auto flex w-full max-w-[720px] flex-col gap-9 px-6 pt-[92px] pb-20">
         {person.data ? (
           <Details
             person={person.data}
@@ -94,7 +95,11 @@ export function PersonPage({
             onMerge={onMerge}
           />
         ) : person.isError ? (
-          <p className="type-body text-muted-foreground">This person isn't in your contacts anymore.</p>
+          <p className="type-body text-muted-foreground">
+            {(person.error as DaemonError).code === "not_found"
+              ? "This person isn't in your contacts anymore."
+              : "Couldn't open this contact just now."}
+          </p>
         ) : (
           <div className="flex items-center gap-4">
             <Skeleton className="size-16 rounded-full" />
@@ -127,14 +132,24 @@ function Details({
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [reminding, setReminding] = useState(false);
-  const first = p.nickname || p.name.split(/\s+/)[0];
+  const first = shortName(p);
+  // A menu item that opens a form: the menu still holds focus while the form appears, so
+  // its field is focused once the menu has closed (instead of the "…" button).
+  const forms = useRef<HTMLDivElement>(null);
+  const toForm = useRef<string | null>(null);
+  const openForm = (field: string, show: (on: boolean) => void) => () => {
+    toForm.current = field;
+    show(true);
+  };
 
   return (
     <>
       <header className="flex items-center gap-5">
         <PersonAvatar id={p.id} name={p.name} size="lg" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate type-large-title">{p.name}</h1>
+          <h1 className="line-clamp-2 [overflow-wrap:anywhere] type-large-title" title={p.name}>
+            {p.name}
+          </h1>
           <p className="truncate type-body text-muted-foreground">
             {p.nickname ? `Also called ${p.nickname}` : sourcesLine(p)}
           </p>
@@ -154,11 +169,20 @@ function Details({
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={() => setEditing(true)}>
-              <Pencil /> Change name
+          <DropdownMenuContent
+            align="start"
+            onCloseAutoFocus={(e) => {
+              const field = toForm.current && forms.current?.querySelector<HTMLElement>(toForm.current);
+              toForm.current = null;
+              if (!field) return;
+              e.preventDefault();
+              field.focus();
+            }}
+          >
+            <DropdownMenuItem onSelect={openForm("#person-name", setEditing)}>
+              <TextCursorInput /> Rename
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setAdding(true)}>
+            <DropdownMenuItem onSelect={openForm("[data-new-handle] input", setAdding)}>
               <Plus /> Add a way to reach them
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onMerge(p)}>
@@ -172,34 +196,38 @@ function Details({
         </DropdownMenu>
       </div>
 
-      {editing && <NameForm person={p} onDone={() => setEditing(false)} />}
+      <div ref={forms} className="contents">
+        {editing && <NameForm person={p} onDone={() => setEditing(false)} />}
 
-      <Section title="How to reach them">
-        {p.handles.length === 0 && !adding ? (
-          <p className="type-callout text-muted-foreground">Nothing yet.</p>
-        ) : (
-          p.handles.length > 0 && (
-            <Grouped>
-              {p.handles.map((h) => (
-                <HandleRow key={h.id} person={p} handle={h} />
-              ))}
-            </Grouped>
-          )
-        )}
-        {adding ? (
-          <HandleForm
-            onCancel={() => setAdding(false)}
-            onSubmit={async (h) => {
-              await api.addHandle(p.id, h);
-              setAdding(false);
-            }}
-          />
-        ) : (
-          <Button variant="secondary" size="sm" className="self-start" onClick={() => setAdding(true)}>
-            <Plus /> Add a way to reach them
-          </Button>
-        )}
-      </Section>
+        <Section title="How to reach them">
+          {p.handles.length === 0 && !adding ? (
+            <p className="type-callout text-muted-foreground">Nothing yet.</p>
+          ) : (
+            p.handles.length > 0 && (
+              <Grouped>
+                {p.handles.map((h) => (
+                  <HandleRow key={h.id} person={p} handle={h} />
+                ))}
+              </Grouped>
+            )
+          )}
+          {adding ? (
+            <div data-new-handle>
+              <HandleForm
+                onCancel={() => setAdding(false)}
+                onSubmit={async (h) => {
+                  await api.addHandle(p.id, h);
+                  setAdding(false);
+                }}
+              />
+            </div>
+          ) : (
+            <Button variant="secondary" size="sm" className="self-start" onClick={() => setAdding(true)}>
+              <Plus /> Add a way to reach them
+            </Button>
+          )}
+        </Section>
+      </div>
 
       <AssistantAccess person={p} assistant={assistant} />
       <Remembered person={p} assistant={assistant} onOpenMemory={() => onSection("memory")} />
@@ -276,6 +304,7 @@ function NameForm({ person: p, onDone }: { person: Person; onDone: () => void })
         e.preventDefault();
         save();
       }}
+      onKeyDown={(e) => e.key === "Escape" && onDone()}
     >
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-1.5">
@@ -321,7 +350,8 @@ function Remembered({
     <Section
       title={`What ${assistant} remembers`}
       action={
-        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={onOpenMemory}>
+        // Level with the section's label, which sits at the bottom of this taller button's row.
+        <Button variant="ghost" size="sm" className="-mb-[5px] text-muted-foreground" onClick={onOpenMemory}>
           Open Memory
         </Button>
       }
@@ -332,7 +362,7 @@ function Remembered({
         <p className="type-callout text-muted-foreground">Couldn't read memory just now.</p>
       ) : list.length === 0 ? (
         <p className="type-callout text-muted-foreground">
-          Nothing noted yet. Tell {assistant} about {p.nickname || p.name.split(/\s+/)[0]} in a chat and it'll remember.
+          Nothing noted yet. Tell {assistant} about {shortName(p)} in a chat and it'll remember.
         </p>
       ) : (
         <Grouped>
@@ -376,6 +406,7 @@ function ComingUp({
     queryKey: keys.personExtra(p.id, "events"),
     queryFn: () => api.personEvents(p.id, from, to),
     staleTime: 60_000,
+    retry: false,
   });
   const calendars = useQuery({ queryKey: keys.calendars, queryFn: api.calendars }).data ?? [];
   const color = (e: CalendarEvent) => calendars.find((c) => c.id === e.calendar_id)?.color ?? "#8e8e93";
@@ -393,6 +424,8 @@ function ComingUp({
     <Section title="Coming up with them">
       {events.isLoading ? (
         <Skeleton className="h-[60px] rounded-[16px]" />
+      ) : events.isError && !notFound(events.error) ? (
+        <p className="type-callout text-muted-foreground">Couldn't read your calendars just now.</p>
       ) : list.length === 0 ? (
         <p className="type-callout text-muted-foreground">
           {calendars.length === 0
@@ -431,7 +464,7 @@ function DateTile({ ms, color }: { ms: number; color: string }) {
       className="flex size-9 shrink-0 flex-col items-center justify-center rounded-[10px] leading-none"
       style={{ background: `color-mix(in srgb, ${color} 14%, white)`, color: `color-mix(in srgb, ${color} 60%, #1d1d1f)` }}
     >
-      <span className="text-[9px] font-semibold uppercase">{d.toLocaleDateString([], { weekday: "short" })}</span>
+      <span className="text-[9px] font-semibold uppercase">{d.toLocaleDateString(DATE_LOCALE, { weekday: "short" })}</span>
       <span className="text-[15px] font-semibold tabular-nums">{d.getDate()}</span>
     </div>
   );
@@ -470,7 +503,7 @@ function RecentMail({ person: p, onOpenMail }: { person: Person; onOpenMail: () 
                 <span className={t.unread ? "font-semibold" : undefined}>{t.subject || "(no subject)"}</span>
               }
               detail={t.summary || t.snippet}
-              trailing={<span className="type-footnote text-faint">{shortDate(t.last_at)}</span>}
+              trailing={<span className="type-footnote text-faint">{listDate(t.last_at)}</span>}
             />
           ))}
         </Grouped>
@@ -514,7 +547,7 @@ function Conversations({
                 </IconTile>
               }
               title={c.title}
-              trailing={<span className="type-footnote text-faint">{shortDate(c.updated_at)}</span>}
+              trailing={<span className="type-footnote text-faint">{listDate(c.updated_at)}</span>}
             />
           ))}
         </Grouped>
@@ -523,8 +556,3 @@ function Conversations({
   );
 }
 
-function shortDate(ms: number) {
-  const d = new Date(ms);
-  const sameYear = d.getFullYear() === new Date().getFullYear();
-  return d.toLocaleDateString([], { day: "numeric", month: "short", year: sameYear ? undefined : "numeric" });
-}

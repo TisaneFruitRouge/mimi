@@ -45,21 +45,48 @@ function DialogOverlay({
   )
 }
 
+/**
+ * Notes what had focus as a dialog opens. Rendered inside the portal, so only while
+ * the dialog is open, and read during render: before a field's `autoFocus` moves it.
+ */
+function RememberOpener({ opener }: { opener: React.RefObject<Element | null> }) {
+  React.useState(() => {
+    opener.current = document.activeElement
+  })
+  return null
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
+  const opener = React.useRef<Element | null>(null)
   return (
     <DialogPortal data-slot="dialog-portal">
+      <RememberOpener opener={opener} />
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        // Most dialogs here are opened from state, without a `DialogTrigger`, and Radix
+        // only gives focus back to a trigger: closing one left the keyboard nowhere.
+        // Give it back to the button that opened the dialog, if it's still there and
+        // nothing else has taken focus meanwhile.
+        onCloseAutoFocus={(e) => {
+          onCloseAutoFocus?.(e)
+          const el = opener.current
+          opener.current = null
+          if (e.defaultPrevented || !(el instanceof HTMLElement) || !el.isConnected) return
+          if (el === document.body || document.activeElement !== document.body) return
+          e.preventDefault()
+          el.focus()
+        }}
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-5 rounded-[22px] bg-background p-6 shadow-[var(--shadow-float)] outline-none ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.97] data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.96] data-[state=open]:duration-300 sm:max-w-lg",
+          "fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] overflow-y-auto translate-y-[-50%] gap-5 rounded-[22px] bg-background p-6 shadow-[var(--shadow-float)] outline-none ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.97] data-[state=closed]:duration-150 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.96] data-[state=open]:duration-300 sm:max-w-lg",
           className
         )}
         {...props}

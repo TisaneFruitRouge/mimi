@@ -1,14 +1,19 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { DATE_LOCALE } from "@/lib/dates";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Archive,
   AtSign,
   BadgeAlert,
+  Check,
   ChevronDown,
   CircleAlert,
+  Clock,
   Copy,
   ExternalLink,
+  FilePen,
+  FolderPlus,
   Forward,
   Inbox,
   Keyboard,
@@ -47,16 +52,6 @@ import { LocalityBadge } from "@/components/locality-badge";
 import { IconTile, Pill } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -86,11 +81,13 @@ import {
   ScheduledReader,
   useDraftHome,
   useMailRequests,
+  useScheduledCount,
 } from "@/features/mail/send-later";
 import { FlagStar, RowFlag, useFlagThread } from "@/features/mail/flag";
-import { FolderGlyph } from "@/features/mail/folder-looks";
+import { FolderGlyph, iconOf } from "@/features/mail/folder-looks";
 import { AddToFolder, FolderChips, FolderHeader, FolderList } from "@/features/mail/folders";
 import { OlderMail } from "@/features/mail/older-mail";
+import { clock, listDate } from "@/features/reminders/time";
 import { type FrameContext, MailModeSwitch, MessageBody } from "@/features/mail/message-body";
 import { UnsubscribeButton } from "@/features/mail/unsubscribe";
 import {
@@ -263,25 +260,15 @@ const mainAddresses = (o: MailOverview) => new Set(o.accounts.map((a) => a.email
 
 // --- Formatting ----------------------------------------------------------------------
 
-function listDate(ms: number) {
-  const d = new Date(ms);
-  const now = new Date();
-  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const days = (now.getTime() - ms) / 86_400_000;
-  if (days < 6) return d.toLocaleDateString([], { weekday: "short" });
-  // Older mail found on the server can be years old.
-  if (d.getFullYear() !== now.getFullYear()) return d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
-  return d.toLocaleDateString([], { day: "numeric", month: "short" });
-}
-
 function longDate(ms: number) {
-  return new Date(ms).toLocaleString([], {
+  const d = new Date(ms);
+  const date = d.toLocaleDateString(DATE_LOCALE, {
     weekday: "short",
     day: "numeric",
     month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
+    year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
   });
+  return `${date} at ${clock(ms)}`;
 }
 
 const nameOf = (a: { name: string | null; email: string }) => a.name || a.email.split("@")[0];
@@ -292,12 +279,20 @@ function mailLabel(subject: string) {
   return s.length > 60 ? `${s.slice(0, 60)}…` : s;
 }
 
-function who(t: MailThread) {
+/** Who a row is with. In Sent every row names who it went to, whoever wrote last. */
+function who(t: MailThread, sent = false) {
   const names = t.participants.map(nameOf);
   if (names.length === 0) return "Just you";
   const shown = names.slice(0, 2).join(", ");
   const text = names.length > 2 ? `${shown} +${names.length - 2}` : shown;
-  return t.last_from_me ? `To ${text}` : text;
+  return t.last_from_me || sent ? `To ${text}` : text;
+}
+
+/** What an empty list says, in the list and (as a headline) beside it. */
+function emptyText(view: MailBox, folder: MailFolder | null, query: string) {
+  if (query.trim()) return `Nothing matches “${query}”.`;
+  if (folder) return folder.to_check > 0 ? "Filing your mail…" : "Nothing in this folder yet.";
+  return empty[view];
 }
 
 // --- The panel -----------------------------------------------------------------------
@@ -382,21 +377,6 @@ export function MailView({
   // Trash follows), back if it fails. Kept apart from the query cache, so a refresh that
   // lands meanwhile can't bring them back for a moment.
   const [removing, setRemoving] = useState<ReadonlySet<number>>(() => new Set());
-  const deleteThread = (id: number) => {
-    setRemoving((s) => new Set(s).add(id));
-    setSelected((current) => (current === id ? null : current));
-    api.deleteMail(id).then(
-      () => toast.success("Moved to the Trash"),
-      (e) => {
-        setRemoving((s) => {
-          const next = new Set(s);
-          next.delete(id);
-          return next;
-        });
-        toast.error((e as Error).message);
-      },
-    );
-  };
   // Reply or Forward chosen from a conversation's menu in the list, done once it opens.
   const [pendingAction, setPendingAction] = useState<{ id: number; action: ThreadAction } | null>(null);
   const [connecting, setConnecting] = useState(false);
@@ -417,15 +397,31 @@ export function MailView({
     setScheduled(false);
     setDraftsView(false);
     setChosen([]);
+    // The open conversation belongs to the list that's leaving (as when the account or
+    // address changes): what can be done to it depends on where it is.
+    setSelected(null);
   };
   // A remembered folder that was deleted means the usual views.
   const folder = o?.folders.find((f) => f.id === folderId) ?? null;
 
   // Choosing several and acting on them, and the keyboard (`selection.tsx`, `shortcuts.tsx`).
   const shown = useShownThreads(current, query, scope, folder?.id ?? null, removing, !!o && o.accounts.length > 0);
+  const searching = query.trim().length > 0;
+  // Starting a search leaves the open conversation: the results are another list. One
+  // opened from the results stays while the search changes, and once it's cleared.
+  const search = (q: string) => {
+    if (!searching && q.trim()) {
+      setSelected(null);
+      setChosen([]);
+    }
+    setQuery(q);
+  };
   const chosen = chosenState.filter((id) => shown.some((t) => t.id === id));
   const many = chosen.length > 1;
-  const [deletingIds, setDeletingIds] = useState<number[] | null>(null);
+  // What "Delete…" is asking about, wherever it was chosen (a menu, the reader, a key):
+  // one dialog, one way of deleting.
+  const [deleting, setDeleting] = useState<{ ids: number[]; subject: string | null } | null>(null);
+  const askDelete = (ids: number[], subject: string | null = null) => ids.length > 0 && setDeleting({ ids, subject });
   const [showKeys, setShowKeys] = useState(false);
   const hide = useCallback((ids: number[]) => setRemoving((s) => new Set([...s, ...ids])), []);
   const show = useCallback(
@@ -463,6 +459,7 @@ export function MailView({
 
   const compose = () => {
     setSelected(null);
+    setOpenDraft(null);
     setComposing(
       sign({
         connection_id: null,
@@ -527,26 +524,35 @@ export function MailView({
         setChosen([]);
         setSelected(null);
       } else if (selected !== null && ids.includes(selected)) {
-        // The next conversation takes its place, as in mail apps.
+        // The next conversation takes its place, as in mail apps (none when the open one
+        // isn't from this list: an older one found by search, or opened from elsewhere).
         const i = shown.findIndex((t) => t.id === selected);
         const next =
-          shown.slice(i + 1).find((t) => !ids.includes(t.id)) ??
-          shown
-            .slice(0, Math.max(0, i))
-            .reverse()
-            .find((t) => !ids.includes(t.id));
+          i === -1
+            ? undefined
+            : (shown.slice(i + 1).find((t) => !ids.includes(t.id)) ??
+              shown
+                .slice(0, i)
+                .reverse()
+                .find((t) => !ids.includes(t.id)));
         if (next) openThread(next.id);
         else setSelected(null);
       }
     }
     void runBulk(ids, action);
   };
+  const toggleRead = () => {
+    // The open conversation may not be in the list (opened from someone's page).
+    const open = selected !== null ? qc.getQueryData<MailThreadDetail>(keys.mailThread(selected))?.thread : undefined;
+    const threads = targetThreads.length > 0 ? targetThreads : open && !many ? [open] : [];
+    if (threads.length > 0) act({ kind: "read", read: threads.some((t) => t.unread) });
+  };
   const bulk: Bulk | null = many
     ? {
         ids: chosen,
         threads: targetThreads,
         run: (action) => act(action),
-        askDelete: () => setDeletingIds(chosen),
+        askDelete: () => askDelete(chosen),
         clear: () => setChosen([]),
         canArchive,
       }
@@ -577,13 +583,8 @@ export function MailView({
     forward: () => !many && selected !== null && setPendingAction({ id: selected, action: "forward" }),
     compose,
     archive: () => canArchive && act({ kind: "archive" }),
-    remove: () => targets.length > 0 && setDeletingIds(targets),
-    toggleRead: () => {
-      // The open conversation may not be in the list (opened from someone's page).
-      const open = selected !== null ? qc.getQueryData<MailThreadDetail>(keys.mailThread(selected))?.thread : undefined;
-      const threads = targetThreads.length > 0 ? targetThreads : open && !many ? [open] : [];
-      if (threads.length > 0) act({ kind: "read", read: threads.some((t) => t.unread) });
-    },
+    remove: () => askDelete(targets),
+    toggleRead,
     toggleFlag: () => {
       if (many) act({ kind: "flag", flagged: targetThreads.some((t) => !t.flagged) });
       else if (selected !== null && !composing) void flag(selected);
@@ -604,29 +605,52 @@ export function MailView({
     help: () => setShowKeys(true),
   };
 
+  const showScheduled = () => {
+    setComposing(null);
+    setChosen([]);
+    setDraftsView(false);
+    setScheduled(true);
+  };
+  const showDrafts = () => {
+    setComposing(null);
+    setSelected(null);
+    setChosen([]);
+    setScheduled(false);
+    setOpenDraft(null);
+    setDraftsView(true);
+  };
+  // The middle column's title: in a narrow window, where the mailboxes column is hidden,
+  // it's also the way to every view, so each list (Drafts and Scheduled too) has it.
+  const columnTitle = (label: string) => (
+    <ColumnTitle
+      label={label}
+      current={
+        draftsView ? "drafts" : scheduled ? "scheduled" : searching ? null : folder ? folder.id : current
+      }
+      scope={scope}
+      overview={o}
+      rows={rows}
+      onView={setView}
+      onFolder={setFolder}
+      onDrafts={showDrafts}
+      onScheduled={showScheduled}
+      onScope={setScope}
+      onCompose={compose}
+    />
+  );
+
   return (
     <div className="flex h-full">
       <Mailboxes
         overview={o}
-        view={folder || scheduled || draftsView ? null : current}
+        // Search results come from everywhere: no mailbox is the current one meanwhile.
+        view={folder || scheduled || draftsView || searching ? null : current}
         onView={setView}
         scheduled={scheduled}
-        onScheduled={() => {
-          setComposing(null);
-          setChosen([]);
-          setDraftsView(false);
-          setScheduled(true);
-        }}
+        onScheduled={showScheduled}
         drafts={draftsView}
-        onDrafts={() => {
-          setComposing(null);
-          setSelected(null);
-          setChosen([]);
-          setScheduled(false);
-          setOpenDraft(null);
-          setDraftsView(true);
-        }}
-        folder={scheduled || draftsView ? null : (folder?.id ?? null)}
+        onDrafts={showDrafts}
+        folder={scheduled || draftsView || searching ? null : (folder?.id ?? null)}
         onFolder={setFolder}
         scope={scope}
         onScope={setScope}
@@ -635,9 +659,10 @@ export function MailView({
         onShortcuts={() => setShowKeys(true)}
       />
       {draftsView ? (
-        <DraftList selected={openDraft} onOpen={openSaved} />
+        <DraftList selected={openDraft} onOpen={openSaved} title={columnTitle("Drafts")} />
       ) : scheduled ? (
         <ScheduledList
+          title={columnTitle("Scheduled")}
           selected={outgoing}
           onSelect={(id) => {
             setComposing(null);
@@ -647,10 +672,9 @@ export function MailView({
       ) : (
       <ThreadList
         view={current}
-        onView={setView}
+        title={columnTitle}
         folder={folder}
         overview={o}
-        onFolder={setFolder}
         onLeaveFolder={() => setFolder(null)}
         scope={scope}
         onScope={setScope}
@@ -658,7 +682,7 @@ export function MailView({
         showAddress={manyAddresses(o) && !scope.address}
         mainAddresses={mainAddresses(o)}
         query={query}
-        onQuery={setQuery}
+        onQuery={search}
         selected={composing ? null : selected}
         onSelect={(id) => {
           setComposing(null);
@@ -670,8 +694,9 @@ export function MailView({
           setPendingAction({ id, action });
         }}
         removing={removing}
-        onDelete={deleteThread}
-        onCompose={compose}
+        onAct={(id, action) => act(action, [id])}
+        onAskDelete={(t) => askDelete([t.id], t.subject)}
+        canArchive={canArchive}
         chosen={chosen}
         onChoose={choose}
         bulk={bulk}
@@ -699,6 +724,7 @@ export function MailView({
               <Compose
                 key={composing.draft_id}
                 draft={composing}
+                saved={openDraft !== null}
                 onChange={setComposing}
                 onClose={() => {
                   setComposing(null);
@@ -714,8 +740,11 @@ export function MailView({
                 id={selected}
                 overview={o}
                 showAddress={manyAddresses(o)}
+                mainAddresses={mainAddresses(o)}
                 onGone={() => setSelected(null)}
-                onDelete={() => deleteThread(selected)}
+                onArchive={canArchive ? () => act({ kind: "archive" }, [selected]) : null}
+                onToggleRead={toggleRead}
+                onAskDelete={() => askDelete([selected])}
                 onAsk={onAsk}
                 onOpenPerson={onOpenPerson}
                 onForward={(draft) => {
@@ -729,22 +758,35 @@ export function MailView({
             ) : draftsView ? (
               <NoDraftOpen />
             ) : (
-              <NothingOpen view={current} onShortcuts={() => setShowKeys(true)} />
+              <NothingOpen
+                view={current}
+                folder={folder}
+                query={query}
+                // Only once the list is known to be empty, not while it loads.
+                empty={
+                  shown.length === 0 &&
+                  qc.getQueryState(
+                    keys.mailThreads(searching ? null : current, query, scope, searching ? null : (folder?.id ?? null)),
+                  )?.status === "success"
+                }
+                onShortcuts={() => setShowKeys(true)}
+              />
             )}
           </motion.div>
         </AnimatePresence>
       </div>
       <DeleteConversations
-        ids={deletingIds}
+        ids={deleting?.ids ?? null}
         subject={
-          deletingIds?.length === 1
-            ? (shown.find((t) => t.id === deletingIds[0])?.subject ??
-              qc.getQueryData<MailThreadDetail>(keys.mailThread(deletingIds[0]))?.thread.subject ??
+          deleting?.ids.length === 1
+            ? (deleting.subject ??
+              shown.find((t) => t.id === deleting.ids[0])?.subject ??
+              qc.getQueryData<MailThreadDetail>(keys.mailThread(deleting.ids[0]))?.thread.subject ??
               null)
             : null
         }
         onDelete={(ids) => act({ kind: "delete" }, ids)}
-        onCancel={() => setDeletingIds(null)}
+        onCancel={() => setDeleting(null)}
       />
       <ShortcutsSheet open={showKeys} onClose={() => setShowKeys(false)} />
     </div>
@@ -899,8 +941,8 @@ function Mailboxes({
             </span>
           )
         ) : (
-          <button onClick={() => onSettings("privacy")} className="text-left hover:text-foreground">
-            Sorting is off. Turn it on in Settings › Privacy.
+          <button onClick={() => onSettings("email")} className="text-left hover:text-foreground">
+            Sorting is off. Turn it on in Settings › Email.
           </button>
         )}
         {rows.length === 0 &&
@@ -982,16 +1024,126 @@ function IconButton({
 
 // --- Middle: the conversations -------------------------------------------------------
 
+/**
+ * The middle column's title, as tall as the mailboxes column's title row so the three
+ * titles line up. Below the width where the mailboxes column shows, it opens a menu of
+ * every view, folder and address, and "New message" sits beside it.
+ */
+function ColumnTitle({
+  label,
+  current,
+  scope,
+  overview,
+  rows,
+  onView,
+  onFolder,
+  onDrafts,
+  onScheduled,
+  onScope,
+  onCompose,
+}: {
+  label: string;
+  /** The list on show: a view, a folder's id, or none of them (search results). */
+  current: MailBox | "drafts" | "scheduled" | number | null;
+  scope: MailScope;
+  overview: MailOverview;
+  rows: ScopeRow[];
+  onView: (v: MailBox) => void;
+  onFolder: (id: number) => void;
+  onDrafts: () => void;
+  onScheduled: () => void;
+  onScope: (s: MailScope) => void;
+  onCompose: () => void;
+}) {
+  // The same counts as the mailboxes column, and a tick on the list that's open.
+  const count: Record<string, number> = {
+    needs_reply: overview.needs_reply,
+    important: overview.important,
+    inbox: overview.unread,
+    drafts: useMailDrafts().data?.length ?? 0,
+    scheduled: useScheduledCount(),
+  };
+  const end = (active: boolean, n?: number | null) => (
+    <span className="ml-auto flex items-center gap-2 pl-3">
+      {!!n && <span className="type-footnote font-medium text-muted-foreground tabular-nums">{n}</span>}
+      {/* Always as wide as the tick, so the counts stay in one column. */}
+      <span className="flex size-4 items-center justify-center">
+        {active && <Check className="text-foreground" aria-label="Showing" />}
+      </span>
+    </span>
+  );
+  return (
+    <div className="flex h-8 items-center justify-between gap-2">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className="-mx-1 flex min-w-0 items-center gap-1 rounded-[8px] px-1 type-title outline-none focus-visible:ring-2 focus-visible:ring-ring/45 lg:pointer-events-none">
+            <span className="truncate">{label}</span>
+            <ChevronDown className="size-4 shrink-0 text-faint lg:hidden" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="min-w-[220px]">
+          {views.map((v) => (
+            <Fragment key={v.id}>
+              {/* The same groups as the sidebar: sorted for you, then the mailboxes. */}
+              {v.id === "inbox" && <DropdownMenuSeparator />}
+              <DropdownMenuItem onSelect={() => onView(v.id)}>
+                <v.icon /> {v.label}
+                {end(v.id === current, count[v.id])}
+              </DropdownMenuItem>
+            </Fragment>
+          ))}
+          <DropdownMenuItem onSelect={onDrafts}>
+            <FilePen /> Drafts
+            {end(current === "drafts", count.drafts)}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={onScheduled}>
+            <Clock /> Scheduled
+            {end(current === "scheduled", count.scheduled)}
+          </DropdownMenuItem>
+          {overview.folders.length > 0 && <DropdownMenuSeparator />}
+          {overview.folders.map((f) => (
+            <DropdownMenuItem key={f.id} onSelect={() => onFolder(f.id)}>
+              <FolderGlyph icon={f.icon} color={f.color} /> <span className="truncate">{f.name}</span>
+              {end(f.id === current)}
+            </DropdownMenuItem>
+          ))}
+          {rows.length > 0 && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => onScope({})}>
+                <Layers /> {overview.accounts.length > 1 ? "All accounts" : "All addresses"}
+                {end(!scope.account && !scope.address)}
+              </DropdownMenuItem>
+              {rows.map((r) => (
+                <DropdownMenuItem key={r.key} onSelect={() => onScope(r.scope)}>
+                  {r.account ? <Mail /> : <AtSign />} <span className="truncate">{r.label}</span>
+                  {end(sameScope(r.scope, scope), r.unread)}
+                </DropdownMenuItem>
+              ))}
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <span className="lg:hidden">
+        <IconButton label="New message" onClick={onCompose}>
+          <SquarePen />
+        </IconButton>
+      </span>
+    </div>
+  );
+}
+
 function ThreadList({
   view,
-  onView,
+  title,
   folder,
   overview,
-  onFolder,
   onLeaveFolder,
   onAction,
   removing,
-  onDelete,
+  onAct,
+  onAskDelete,
+  canArchive,
   scope,
   onScope,
   rows,
@@ -1001,20 +1153,24 @@ function ThreadList({
   onQuery,
   selected,
   onSelect,
-  onCompose,
   chosen,
   onChoose,
   bulk,
 }: {
   view: MailBox;
-  onView: (v: MailBox) => void;
+  /** The column's title (`ColumnTitle`), given what this list shows. */
+  title: (label: string) => React.ReactNode;
   folder: MailFolder | null;
   overview: MailOverview;
-  onFolder: (id: number) => void;
   onLeaveFolder: () => void;
   onAction: (id: number, action: ThreadAction) => void;
   removing: ReadonlySet<number>;
-  onDelete: (id: number) => void;
+  /** Archive, or mark as read or unread, from a row's menu: the panel does it, as the keys do. */
+  onAct: (id: number, action: MailBatchAction) => void;
+  /** "Delete…" in a row's menu: the panel asks, then deletes. */
+  onAskDelete: (t: MailThread) => void;
+  /** Archiving means something in this view (not in the Archive itself). */
+  canArchive: boolean;
   scope: MailScope;
   onScope: (s: MailScope) => void;
   rows: ScopeRow[];
@@ -1024,7 +1180,6 @@ function ThreadList({
   onQuery: (q: string) => void;
   selected: number | null;
   onSelect: (id: number) => void;
-  onCompose: () => void;
   /** Conversations chosen together; see `selection.tsx`. */
   chosen: number[];
   /** A click on a row (`null`: "Open" in its menu): ⌘/Ctrl- and Shift-click choose several. */
@@ -1047,7 +1202,6 @@ function ThreadList({
   const list = (threads.data ?? []).filter((t) => !removing.has(t.id));
   const drafted = useDraftReplies();
   const box = useRef<HTMLDivElement>(null);
-  const [deleting, setDeleting] = useState<MailThread | null>(null);
 
   const select = (id: number) => {
     onSelect(id);
@@ -1062,49 +1216,8 @@ function ThreadList({
   const current = viewOf(view);
 
   return (
-    <div className="flex h-full w-[360px] shrink-0 flex-col pt-[68px] shadow-[inset_-0.5px_0_var(--separator)] max-lg:w-[320px]">
-      <div className="flex items-center justify-between gap-2 px-4 pb-3">
-        {/* Below the width where the mailboxes column shows, the title switches views. */}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button className="flex min-w-0 items-center gap-1 type-title lg:pointer-events-none">
-              <span className="truncate">{searching ? "Search" : (folder?.name ?? current.label)}</span>
-              <ChevronDown className="size-4 shrink-0 text-faint lg:hidden" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            {views.map((v) => (
-              <DropdownMenuItem key={v.id} onSelect={() => onView(v.id)}>
-                <v.icon /> {v.label}
-              </DropdownMenuItem>
-            ))}
-            {overview.folders.length > 0 && <DropdownMenuSeparator />}
-            {overview.folders.map((f) => (
-              <DropdownMenuItem key={f.id} onSelect={() => onFolder(f.id)}>
-                <FolderGlyph icon={f.icon} color={f.color} /> <span className="truncate">{f.name}</span>
-              </DropdownMenuItem>
-            ))}
-            {rows.length > 0 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => onScope({})}>
-                  <Layers /> All mail
-                </DropdownMenuItem>
-                {rows.map((r) => (
-                  <DropdownMenuItem key={r.key} onSelect={() => onScope(r.scope)}>
-                    {r.account ? <Mail /> : <AtSign />} <span className="truncate">{r.label}</span>
-                  </DropdownMenuItem>
-                ))}
-              </>
-            )}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <span className="lg:hidden">
-          <IconButton label="New message" onClick={onCompose}>
-            <SquarePen />
-          </IconButton>
-        </span>
-      </div>
+    <div className="flex h-full w-[360px] shrink-0 flex-col pt-[72px] shadow-[inset_-0.5px_0_var(--separator)] max-lg:w-[320px]">
+      <div className="mb-2.5 shrink-0 px-4">{title(searching ? "Search" : (folder?.name ?? current.label))}</div>
       {folder && !searching && <FolderHeader folder={folder} overview={overview} onDeleted={onLeaveFolder} />}
       {scopeLabel && !searching && (
         <div className="-mt-2 flex items-center gap-1.5 px-4 pb-3 type-subhead text-muted-foreground">
@@ -1132,6 +1245,8 @@ function ThreadList({
             }}
             placeholder="Search all mail"
             aria-label="Search mail"
+            spellCheck={false}
+            autoComplete="off"
             className="min-w-0 flex-1 bg-transparent type-callout outline-none placeholder:text-[#a1a1a6]"
           />
           {searching && (
@@ -1154,7 +1269,8 @@ function ThreadList({
         role="listbox"
         aria-label="Conversations"
         aria-multiselectable
-        className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-4"
+        // Rows fade out under the search field instead of being cut through.
+        className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-4 [mask-image:linear-gradient(to_bottom,transparent,black_10px)]"
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
@@ -1177,14 +1293,8 @@ function ThreadList({
                 <Loader2 className="size-5 animate-spin text-faint" />
                 Fetching your mail…
               </>
-            ) : searching ? (
-              `Nothing matches “${query}”.`
             ) : (
-              folder ? (
-                folder.to_check > 0 ? "Filing your mail…" : "Nothing in this folder yet."
-              ) : (
-                empty[view]
-              )
+              emptyText(view, folder, query)
             )}
           </div>
         )}
@@ -1196,7 +1306,9 @@ function ThreadList({
             folders={overview.folders}
             onOpen={() => onChoose(t.id, null)}
             onAction={(action) => onAction(t.id, action)}
-            onDelete={() => setDeleting(t)}
+            onAct={(action) => onAct(t.id, action)}
+            canArchive={canArchive}
+            onDelete={() => onAskDelete(t)}
             bulk={bulk && chosen.includes(t.id) ? <BulkMenuItems bulk={bulk} folders={overview.folders} folder={folder} /> : null}
           >
             <ThreadRow
@@ -1204,7 +1316,8 @@ function ThreadList({
               active={rowChosen(t.id, chosen, selected)}
               focusable={t.id === selected || (selected === null && t === list[0])}
               showCategory={searching || view === "inbox"}
-              showAddress={showAddress && !!t.received_on && !mainAddresses.has(t.received_on)}
+              sent={!searching && !folder && view === "sent"}
+              showAddress={showAddress && !!t.received_on && !mainAddresses.has(t.received_on.toLowerCase())}
               draft={drafted.has(t.id)}
               onClick={(e) => onChoose(t.id, e)}
             />
@@ -1224,14 +1337,16 @@ function ThreadList({
                 folders={overview.folders}
                 onOpen={() => onSelect(t.id)}
                 onAction={(action) => onAction(t.id, action)}
-                onDelete={() => setDeleting(t)}
+                onAct={(action) => onAct(t.id, action)}
+                canArchive
+                onDelete={() => onAskDelete(t)}
               >
                 <ThreadRow
                   thread={t}
                   active={t.id === selected}
                   focusable={false}
                   showCategory={false}
-                  showAddress={showAddress && !!t.received_on && !mainAddresses.has(t.received_on)}
+                  showAddress={showAddress && !!t.received_on && !mainAddresses.has(t.received_on.toLowerCase())}
                   onClick={() => onSelect(t.id)}
                 />
               </ThreadMenu>
@@ -1239,26 +1354,6 @@ function ThreadList({
           />
         )}
       </div>
-      <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete this conversation?</AlertDialogTitle>
-            <AlertDialogDescription>
-              “{deleting?.subject || "(no subject)"}” moves to the Trash in your mail account, where you
-              can still get it back from your usual mail app.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => deleting && onDelete(deleting.id)}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
@@ -1272,6 +1367,8 @@ function ThreadMenu({
   folders,
   onOpen,
   onAction,
+  onAct,
+  canArchive,
   onDelete,
   bulk,
   children,
@@ -1281,6 +1378,8 @@ function ThreadMenu({
   folders: MailFolder[];
   onOpen: () => void;
   onAction: (action: ThreadAction) => void;
+  onAct: (action: MailBatchAction) => void;
+  canArchive: boolean;
   onDelete: () => void;
   /** While this row is one of several chosen: their menu instead (`selection.tsx`). */
   bulk?: React.ReactNode;
@@ -1308,11 +1407,14 @@ function ThreadMenu({
         <ContextMenuItem onSelect={() => onAction("reply")}>
           <Reply /> Reply
         </ContextMenuItem>
+        <ContextMenuItem onSelect={() => onAction("reply_all")}>
+          <ReplyAll /> Reply all
+        </ContextMenuItem>
         <ContextMenuItem onSelect={() => onAction("forward")}>
           <Forward /> Forward
         </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem onSelect={() => api.markMailRead(t.id, t.unread).catch(fail)}>
+        <ContextMenuItem onSelect={() => onAct({ kind: "read", read: t.unread })}>
           {t.unread ? <MailOpen /> : <Mail />} {t.unread ? "Mark as read" : "Mark as unread"}
         </ContextMenuItem>
         <ContextMenuItem onSelect={() => void flag(t.id, !t.flagged)}>
@@ -1321,7 +1423,7 @@ function ThreadMenu({
         {addable.length > 0 && (
           <ContextMenuSub>
             <ContextMenuSubTrigger>
-              <FolderGlyph icon="folder" color="gray" /> Add to folder
+              <FolderPlus /> Add to folder
             </ContextMenuSubTrigger>
             <ContextMenuSubContent>
               {addable.map((f) => (
@@ -1352,16 +1454,11 @@ function ThreadMenu({
             <X /> Remove from “{folder.name}”
           </ContextMenuItem>
         )}
-        <ContextMenuItem
-          onSelect={() =>
-            api
-              .archiveMail(t.id)
-              .then(() => toast.success("Archived"))
-              .catch(fail)
-          }
-        >
-          <Archive /> Archive
-        </ContextMenuItem>
+        {canArchive && (
+          <ContextMenuItem onSelect={() => onAct({ kind: "archive" })}>
+            <Archive /> Archive
+          </ContextMenuItem>
+        )}
         <ContextMenuSeparator />
         <ContextMenuItem variant="destructive" onSelect={onDelete}>
           <Trash2 /> Delete…
@@ -1383,6 +1480,7 @@ function ThreadRow({
   focusable,
   showCategory,
   showAddress,
+  sent,
   draft,
   onClick,
 }: {
@@ -1391,6 +1489,8 @@ function ThreadRow({
   focusable: boolean;
   showCategory: boolean;
   showAddress: boolean;
+  /** In the Sent list: rows name who the mail went to. */
+  sent?: boolean;
   /** A reply to it is being written (a saved draft). */
   draft?: boolean;
   onClick: (e: React.MouseEvent) => void;
@@ -1415,16 +1515,17 @@ function ThreadRow({
       {t.unread && <span className="absolute top-[15px] left-2.5 size-2 rounded-full bg-[#0a84ff]" aria-label="Unread" />}
       <span className="flex items-baseline gap-2">
         <span className={cn("min-w-0 flex-1 truncate type-callout", t.unread ? "font-semibold" : "font-medium")}>
-          {who(t)}
+          {who(t, sent)}
           {t.message_count > 1 && <span className="ml-1.5 font-normal text-faint tabular-nums">{t.message_count}</span>}
         </span>
         <span className="shrink-0 type-footnote text-faint tabular-nums">{listDate(t.last_at)}</span>
       </span>
       <span className="flex items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate type-subhead">{t.subject || "(no subject)"}</span>
+        {/* The subject keeps half the line: the address tag shortens first. */}
+        <span className="min-w-[50%] flex-1 truncate type-subhead">{t.subject || "(no subject)"}</span>
         {showAddress && t.received_on && !t.last_from_me && (
           <span title={`Received on ${t.received_on}`} className="flex min-w-0 shrink">
-            <Pill className="h-[18px] max-w-[130px] bg-fill px-2 text-[11px] text-muted-foreground">
+            <Pill className="h-[18px] max-w-[130px] min-w-0 shrink bg-fill px-2 text-[11px] text-muted-foreground">
               <span className="truncate">{t.received_on}</span>
             </Pill>
           </span>
@@ -1446,13 +1547,40 @@ function ThreadRow({
   );
 }
 
-function NothingOpen({ view, onShortcuts }: { view: MailBox; onShortcuts: () => void }) {
+function NothingOpen({
+  view,
+  folder,
+  query,
+  empty,
+  onShortcuts,
+}: {
+  view: MailBox;
+  folder: MailFolder | null;
+  query: string;
+  /** The list beside it has nothing in it. */
+  empty: boolean;
+  onShortcuts: () => void;
+}) {
   const v = viewOf(view);
+  const searching = query.trim().length > 0;
+  const Icon = searching ? Search : folder ? iconOf(folder.icon) : v.icon;
+  const tile = (
+    <IconTile size="lg" className="bg-fill text-muted-foreground">
+      <Icon />
+    </IconTile>
+  );
+  // With nothing in the list there is nothing to choose, and the list already says why:
+  // only the quiet tile, so the same words aren't on screen twice.
+  if (empty) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center px-6 pt-[60px] opacity-60" aria-hidden>
+        {tile}
+      </div>
+    );
+  }
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 pt-[60px] text-center">
-      <IconTile size="lg" className="bg-fill text-muted-foreground">
-        <v.icon />
-      </IconTile>
+      {tile}
       <p className="type-headline">Choose a conversation</p>
       <p className="max-w-sm type-callout text-muted-foreground">
         Read it here, ask for a summary, or have a reply drafted for you to check and send.
@@ -1470,8 +1598,11 @@ function Reader({
   id,
   overview,
   showAddress,
+  mainAddresses,
   onGone,
-  onDelete,
+  onArchive,
+  onToggleRead,
+  onAskDelete,
   onForward,
   action,
   onActionTaken,
@@ -1482,9 +1613,15 @@ function Reader({
   id: number;
   overview: MailOverview;
   showAddress: boolean;
+  /** The accounts' own addresses: only mail that arrived elsewhere (an alias) says where. */
+  mainAddresses: Set<string>;
   onGone: () => void;
-  /** Deletes the conversation (the panel removes it from view at once). */
-  onDelete: () => void;
+  /** Archives it and opens the next one, as E does; `null` where it's archived already. */
+  onArchive: (() => void) | null;
+  /** Marks it unread, or read again, as U does. */
+  onToggleRead: () => void;
+  /** "Delete…": the panel asks, then deletes. */
+  onAskDelete: () => void;
   onForward: (draft: MailDraft) => void;
   /** Reply or Forward asked for from the list, to start once the conversation is here. */
   action: ThreadAction | null;
@@ -1525,8 +1662,6 @@ function Reader({
       (e) => toast.error((e as Error).message),
     );
   }, [drafts, reply, id, openDraft]);
-  const [archiving, setArchiving] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const flag = useFlagThread();
   const d = detail.data;
 
@@ -1561,7 +1696,7 @@ function Reader({
   }
   if (!d) {
     return (
-      <div className="mx-auto flex max-w-[760px] flex-col gap-4 px-6 pt-[92px]">
+      <div className="mx-auto flex max-w-[760px] flex-col gap-4 px-6 pt-[74px]">
         <Skeleton className="h-7 w-2/3" />
         <Skeleton className="h-40 w-full rounded-[18px]" />
       </div>
@@ -1577,17 +1712,6 @@ function Reader({
       toast.error((e as Error).message);
     } finally {
       setSummarizing(false);
-    }
-  };
-  const archive = async () => {
-    setArchiving(true);
-    try {
-      await api.archiveMail(id);
-      toast.success("Archived");
-      onGone();
-    } catch (e) {
-      toast.error((e as Error).message);
-      setArchiving(false);
     }
   };
   const mine = ownAddresses(overview);
@@ -1607,27 +1731,34 @@ function Reader({
 
   return (
     <div className="h-full overflow-y-auto" onScroll={onScroll}>
-      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-6 pt-[84px] pb-20">
-        <header className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1">
+      <div className="@container mx-auto flex w-full max-w-[760px] flex-col gap-5 px-6 pt-[74px] pb-20">
+        {/* The title with the view switch beside it; in a narrow reader the switch goes
+            under the actions, on a line of its own. The actions wrap among themselves. */}
+        <header className="grid grid-cols-1 gap-3 @xl:grid-cols-[minmax(0,1fr)_auto] @xl:gap-x-4">
+          <div className="flex min-w-0 flex-col gap-1">
             <h1 className="type-title break-words">{t.subject || "(no subject)"}</h1>
-            {showAddress && t.received_on && (
+            {showAddress && t.received_on && !mainAddresses.has(t.received_on.toLowerCase()) && (
               <p className="flex items-center gap-1 type-subhead text-muted-foreground">
                 <AtSign className="size-3.5" /> Received on {t.received_on}
               </p>
             )}
             <FolderChips thread={t.id} ids={t.folders} folders={overview.folders} />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="order-3 justify-self-start @xl:order-none @xl:-mt-0.5 @xl:justify-self-end">
+            <MailModeSwitch original={d.messages.some((m) => m.has_html !== false)} />
+          </div>
+          <div className="flex flex-wrap items-center gap-2 @xl:col-span-2">
             <Button variant="secondary" size="sm" onClick={startReply} disabled={!!reply}>
               <Reply /> Reply
             </Button>
             <Button variant="secondary" size="sm" onClick={summarize} disabled={summarizing}>
               {summarizing ? <Loader2 className="animate-spin" /> : <Sparkles />} Summarize
             </Button>
-            <Button variant="secondary" size="sm" onClick={archive} disabled={archiving}>
-              {archiving ? <Loader2 className="animate-spin" /> : <Archive />} Archive
-            </Button>
+            {onArchive && (
+              <Button variant="secondary" size="sm" onClick={onArchive}>
+                <Archive /> Archive
+              </Button>
+            )}
             <Button variant="secondary" size="sm" aria-pressed={t.flagged} onClick={() => void flag(id, !t.flagged)}>
               <FlagStar flagged={t.flagged} /> {t.flagged ? "Flagged" : "Flag"}
             </Button>
@@ -1639,10 +1770,8 @@ function Reader({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
-                <DropdownMenuItem
-                  onSelect={() => api.markMailRead(id, false).then(onGone, (e) => toast.error((e as Error).message))}
-                >
-                  <MailOpen /> Mark as unread
+                <DropdownMenuItem onSelect={onToggleRead}>
+                  {t.unread ? <MailOpen /> : <Mail />} {t.unread ? "Mark as read" : "Mark as unread"}
                 </DropdownMenuItem>
                 {replyAll && (
                   <DropdownMenuItem onSelect={() => startWith(replyAll)}>
@@ -1658,31 +1787,11 @@ function Reader({
                   <Sparkles /> Ask {assistant} about this
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
-                  <Trash2 /> Delete
+                <DropdownMenuItem variant="destructive" onSelect={onAskDelete}>
+                  <Trash2 /> Delete…
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            <div className="ml-auto">
-              <MailModeSwitch original={d.messages.some((m) => m.has_html !== false)} />
-            </div>
-            <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete this conversation?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    “{t.subject || "(no subject)"}” moves to the Trash in your mail account, where you
-                    can still get it back from your usual mail app.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction variant="destructive" onClick={onDelete}>
-                    Delete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
           </div>
         </header>
 
@@ -1826,6 +1935,15 @@ interface MessageActions {
   askText: (text: string) => void;
 }
 
+/** The start of a folded message, in one line: its own words, not rules or quoted history. */
+function foldedPreview(body: string) {
+  return body
+    .split("\n")
+    .filter((line) => /[\p{L}\p{N}]/u.test(line) && !line.trimStart().startsWith(">"))
+    .join(" ")
+    .slice(0, 200);
+}
+
 function Messages({
   messages,
   onPerson,
@@ -1849,7 +1967,7 @@ function Messages({
             className="surface pressable flex items-center gap-3 px-4 py-3 text-left"
           >
             <span className="w-32 shrink-0 truncate type-callout font-medium">{m.from_me ? "You" : nameOf(m.from)}</span>
-            <span className="min-w-0 flex-1 truncate type-subhead text-muted-foreground">{m.body.slice(0, 200)}</span>
+            <span className="min-w-0 flex-1 truncate type-subhead text-muted-foreground">{foldedPreview(m.body)}</span>
             <span className="shrink-0 type-footnote text-faint">{listDate(m.date)}</span>
           </button>
         ),
@@ -1885,19 +2003,20 @@ function MessageCard({
     <article className="surface flex flex-col gap-3 px-5 py-4">
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-2">
+          {/* A long sender wraps, and its address drops to the next line, rather than being cut. */}
+          <div className="flex flex-wrap items-baseline gap-x-2">
             {m.from_me ? (
               <span className="type-callout font-semibold">You</span>
             ) : (
               <button
                 onClick={() => onPerson(m.from.email)}
-                className="truncate type-callout font-semibold hover:underline"
+                className="text-left [overflow-wrap:anywhere] type-callout font-semibold hover:underline"
                 title={m.from.email}
               >
                 {nameOf(m.from)}
               </button>
             )}
-            {!m.from_me && m.from.name && <span className="truncate type-footnote text-faint">{m.from.email}</span>}
+            {!m.from_me && m.from.name && <span className="min-w-0 truncate type-footnote text-faint">{m.from.email}</span>}
           </div>
           {recipients.length > 0 && (
             <div className="truncate type-footnote text-faint">to {recipients.map(nameOf).join(", ")}</div>
@@ -2089,10 +2208,13 @@ function ReplyBox({
 
 function Compose({
   draft,
+  saved,
   onChange,
   onClose,
 }: {
   draft: MailDraft;
+  /** Opened from Drafts, rather than just started. */
+  saved: boolean;
   onChange: (d: MailDraft) => void;
   onClose: () => void;
 }) {
@@ -2101,8 +2223,8 @@ function Compose({
   const { sending, send, sendLater } = useSendDraft("compose", onClose, saving);
   return (
     <div className="h-full overflow-y-auto" onScroll={onScroll}>
-      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-6 pt-[84px] pb-20">
-        <h1 className="type-title">{draft.subject.startsWith("Fwd:") ? "Forward" : "New message"}</h1>
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-6 pt-[74px] pb-20">
+        <h1 className="type-title">{draft.subject.startsWith("Fwd:") ? "Forward" : saved ? "Draft" : "New message"}</h1>
         {draft.forward_of !== null && (
           <p className="-mt-2 flex items-center gap-1.5 type-subhead text-muted-foreground">
             <Paperclip className="size-3.5" /> The original's attachments go along.

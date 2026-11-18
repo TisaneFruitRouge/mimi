@@ -157,11 +157,17 @@ Reminders and routines live in the Calendar panel (see [Calendar](calendar.md) a
 [Frontend](frontend.md)); old addresses such as `#/reminders` are rewritten to their new
 place.
 
-- **Beside the grid**, a side list: what's coming up in plain words ("Tomorrow at 9:00 ·
-  Every weekday at 9:00"), with edit, pause, run a routine now and delete.
+- **Beside the grid**, a side list: what's coming up in plain words ("Tomorrow at 9:00",
+  then "Every weekday at 9:00" on a line of its own), with edit, pause, run a routine now
+  and delete. The column is narrow, so titles and repeat rules wrap instead of being
+  cut. Below 1200px the list floats over the grid from the bell button, and Escape or a
+  click elsewhere puts it away.
 - **Inside the grid**: timed items as a chip at every time they go off in view (past ones
   greyed, missed ones struck through, frequent ones once a day), event-relative ones as a
-  bell on their event.
+  bell on their event. A chip that would cover an event's title shrinks to its icon at
+  the right of the column.
+- A reminder's "…" menu and its right-click menu are one list (`itemActions` in
+  `features/reminders/reminders.tsx`): same labels, icons and order.
 - **Menus:** an event's sheet has "Remind me before…" (a `before_event` reminder on that
   occurrence); its right-click menu has "remind me before" (upcoming events only) and
   "remove its reminders"; a reminder or routine has `ItemMenu`; an empty slot of the week

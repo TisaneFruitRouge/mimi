@@ -8,6 +8,7 @@ import type { ScheduleItem } from "@/bindings/ScheduleItem";
 import type { ScheduleKind } from "@/bindings/ScheduleKind";
 import type { Weekday } from "@/bindings/Weekday";
 import { Button } from "@/components/ui/button";
+import { DateField, TimeField } from "@/components/ui/date-time";
 import {
   Dialog,
   DialogContent,
@@ -218,7 +219,7 @@ function ScheduleForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle>{item ? `Change ${routine ? "routine" : "reminder"}` : "New"}</DialogTitle>
+        <DialogTitle>{`${item ? "Change" : "New"} ${routine ? "routine" : "reminder"}`}</DialogTitle>
         <DialogDescription>
           {routine
             ? "Your assistant does this on schedule and sends you the result. Anything it would send or change still waits for your OK."
@@ -309,13 +310,7 @@ function WhenFields({ when: w, set }: { when: When; set: (patch: Partial<When>) 
     );
   }
   const time = (
-    <Input
-      aria-label="Time"
-      type="time"
-      value={w.time}
-      onChange={(e) => e.target.value && set({ time: e.target.value })}
-      className="w-32"
-    />
+    <TimeField aria-label="Time" value={w.time} onChange={(v) => set({ time: v })} className="w-[84px]" />
   );
   return (
     <div className="flex flex-col gap-3">
@@ -337,13 +332,12 @@ function WhenFields({ when: w, set }: { when: When; set: (patch: Partial<When>) 
 
       {w.repeat === "once" && (
         <div className="flex gap-2">
-          <Input
+          <DateField
             aria-label="Date"
-            type="date"
             value={w.date}
             min={localDate(new Date())}
-            onChange={(e) => e.target.value && set({ date: e.target.value })}
-            className="w-44"
+            onChange={(v) => set({ date: v })}
+            className="min-w-0 flex-1"
           />
           {time}
         </div>
@@ -396,13 +390,7 @@ function WhenFields({ when: w, set }: { when: When; set: (patch: Partial<When>) 
       )}
       {w.repeat === "yearly" && (
         <div className="flex gap-2">
-          <Input
-            aria-label="Date"
-            type="date"
-            value={w.date}
-            onChange={(e) => e.target.value && set({ date: e.target.value })}
-            className="w-44"
-          />
+          <DateField aria-label="Date" value={w.date} onChange={(v) => set({ date: v })} className="min-w-0 flex-1" />
           {time}
         </div>
       )}

@@ -22,7 +22,16 @@ import {
 import { toggleSpeaking } from "@/lib/speech";
 import { openExternal } from "@/lib/transport";
 
-export function MessageView({ message, onModels }: { message: Message; onModels?: () => void }) {
+export function MessageView({
+  message,
+  last,
+  onModels,
+}: {
+  message: Message;
+  /** The newest message: its reply actions stay in view. */
+  last?: boolean;
+  onModels?: () => void;
+}) {
   if (message.role === "user") {
     const photos = message.attachments ?? [];
     return (
@@ -52,7 +61,7 @@ export function MessageView({ message, onModels }: { message: Message; onModels?
   return (
     <MessageMenu text={message.content} readAloud={message.status !== "streaming" ? message.id : undefined}>
       <div>
-        <AssistantMessage message={message} />
+        <AssistantMessage message={message} last={last} />
       </div>
     </MessageMenu>
   );
@@ -114,7 +123,7 @@ function MessageMenu({
   );
 }
 
-function AssistantMessage({ message }: { message: Message }) {
+function AssistantMessage({ message, last }: { message: Message; last?: boolean }) {
   const streaming = message.status === "streaming";
   const acting = message.actions.some((a) =>
     ["pending_approval", "approved", "running"].includes(a.status),
@@ -122,7 +131,9 @@ function AssistantMessage({ message }: { message: Message }) {
   const thinking = streaming && !message.content && !acting;
 
   return (
-    <div className="group flex flex-col gap-2.5">
+    // Copy and Read aloud show under the newest reply, and under an earlier one while
+    // the pointer or keyboard focus is on it.
+    <div data-last={last || undefined} className="group flex flex-col gap-2.5">
       {thinking && <Thinking />}
       {segments(message).map((seg, i, all) =>
         seg.kind === "text" ? (
@@ -151,7 +162,7 @@ function AssistantMessage({ message }: { message: Message }) {
           {message.status === "cancelled" && <span>Stopped</span>}
           {message.status === "interrupted" && <span>This reply was cut off</span>}
           {message.content && <CopyButton text={message.content} />}
-          {message.content && <ReadAloudButton id={message.id} text={message.content} className="-ml-2.5" />}
+          {message.content && <ReadAloudButton id={message.id} text={message.content} className="-ml-1.5" />}
         </div>
       )}
     </div>
@@ -180,7 +191,7 @@ function CopyButton({ text }: { text: string }) {
         })
       }
       aria-label="Copy reply"
-      className="-ml-1.5 flex size-7 items-center justify-center rounded-full opacity-0 transition-opacity group-hover:opacity-100 hover:bg-fill hover:text-foreground focus-visible:opacity-100"
+      className="-ml-1.5 flex size-7 items-center justify-center rounded-full opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 group-data-[last]:opacity-100 hover:bg-fill hover:text-foreground"
     >
       {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
     </button>

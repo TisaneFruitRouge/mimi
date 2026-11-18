@@ -8,7 +8,7 @@ import {
   ImagePlus,
   Lightbulb,
   PenLine,
-  Pencil,
+  TextCursorInput,
   Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -226,6 +226,9 @@ function ConversationTitle({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(title);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  /** Back to the title after Enter or Escape in the name field, so the keyboard isn't left nowhere. */
+  const refocus = () => requestAnimationFrame(() => button.current?.focus());
 
   const rename = async () => {
     setEditing(false);
@@ -243,8 +246,14 @@ function ConversationTitle({
           onChange={(e) => setDraft(e.target.value)}
           onBlur={rename}
           onKeyDown={(e) => {
-            if (e.key === "Enter") rename();
-            if (e.key === "Escape") setEditing(false);
+            if (e.key === "Enter") {
+              rename();
+              refocus();
+            }
+            if (e.key === "Escape") {
+              setEditing(false);
+              refocus();
+            }
           }}
           aria-label="Conversation name"
           className="h-8 w-full max-w-[420px] rounded-[9px] bg-background px-3 text-center type-subhead font-medium shadow-[0_0_0_1px_rgb(143_186_42/0.9)] ring-[4px] ring-ring/25 outline-none"
@@ -253,6 +262,7 @@ function ConversationTitle({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
+              ref={button}
               className="pressable flex h-8 max-w-[480px] items-center gap-1 rounded-full px-3 type-subhead font-medium text-muted-foreground hover:bg-fill hover:text-foreground data-[state=open]:bg-fill data-[state=open]:text-foreground"
               onDoubleClick={() => {
                 setDraft(title);
@@ -270,20 +280,25 @@ function ConversationTitle({
                 setEditing(true);
               }}
             >
-              <Pencil /> Rename
+              <TextCursorInput /> Rename
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={onNew}>
               <PenLine /> New chat
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onSelect={() => setConfirmDelete(true)}>
-              <Trash2 /> Delete
+              <Trash2 /> Delete…
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-        <AlertDialogContent>
+        <AlertDialogContent
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            button.current?.focus();
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this conversation?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -444,7 +459,7 @@ function MessageList({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ type: "spring", stiffness: 420, damping: 34 }}
               >
-                <MessageView message={m} onModels={onModels} />
+                <MessageView message={m} last={m === last} onModels={onModels} />
               </motion.div>
             ))}
           </AnimatePresence>

@@ -35,7 +35,27 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { api, keys } from "@/lib/api";
-import { useAssistantName } from "@/lib/queries";
+import { useAssistantName, useConnections } from "@/lib/queries";
+
+/**
+ * What must be connected before a kind of action can happen at all. Without it the page
+ * says what's needed instead of offering choices about an app the user doesn't have.
+ */
+const needs: Record<string, { integrations: string[]; what: string }> = {
+  send_mail: { integrations: ["email"], what: "Connect your email to let your assistant send emails for you." },
+  send_messages: {
+    integrations: ["matrix"],
+    what: "Connect Matrix to let your assistant send messages to other people for you.",
+  },
+  add_events: {
+    integrations: ["google", "google_calendar", "caldav"],
+    what: "Connect a calendar to let your assistant add events.",
+  },
+  change_events: {
+    integrations: ["google", "google_calendar", "caldav"],
+    what: "Connect a calendar to let your assistant change or remove events.",
+  },
+};
 
 /** Icons the daemon may name for a kind; anything else gets a shield. */
 const icons: Record<string, typeof Send> = {
@@ -49,8 +69,19 @@ const icons: Record<string, typeof Send> = {
 const targetKey = (t: PermissionTarget) => `${t.kind}:${t.id}`;
 
 /** Settings › Permissions: what the assistant may do without asking first, kind by kind. */
-export function PermissionsView() {
+export function PermissionsView({ onConnections }: { onConnections: () => void }) {
   const assistant = useAssistantName();
+  const connections = useConnections().data;
+  // A kind with nothing to act on, still as it came: its choices would be about an app
+  // that isn't connected. One the user already changed stays in full, so an "Automatic"
+  // is never hidden.
+  const unavailable = (k: PermissionKind) => {
+    const need = needs[k.id];
+    if (!need || !connections) return undefined;
+    if (connections.some((c) => need.integrations.includes(c.integration))) return undefined;
+    const untouched = k.autonomy === k.default_autonomy && k.rules.length === 0 && !k.switches.some((s) => s.on);
+    return untouched ? need.what : undefined;
+  };
   const qc = useQueryClient();
   const kinds = useQuery({ queryKey: keys.permissions, queryFn: api.permissions });
 
@@ -82,6 +113,8 @@ export function PermissionsView() {
             <KindCard
               key={k.id}
               kind={k}
+              unavailable={unavailable(k)}
+              onConnections={onConnections}
               onChange={(autonomy, rules) => save(k, autonomy, rules)}
               onSwitch={(id, on) =>
                 save(
@@ -106,10 +139,15 @@ export function PermissionsView() {
 
 function KindCard({
   kind: k,
+  unavailable,
+  onConnections,
   onChange,
   onSwitch,
 }: {
   kind: PermissionKind;
+  /** What to connect first, when nothing this kind acts on is connected. */
+  unavailable?: string;
+  onConnections: () => void;
   onChange: (autonomy: Autonomy, rules: PermissionRuleView[]) => void;
   onSwitch: (id: string, on: boolean) => void;
 }) {
@@ -130,15 +168,35 @@ function KindCard({
       { target, label, missing: false, autonomy: k.autonomy === "ask" ? "automatic" : "ask" },
     ]);
 
+  if (unavailable)
+    return (
+      <Grouped>
+        <Row
+          icon={
+            <IconTile size="sm" className="bg-fill text-muted-foreground">
+              <Icon />
+            </IconTile>
+          }
+          title={k.title}
+          detail={unavailable}
+          className="py-3 [&_.truncate]:whitespace-normal"
+          trailing={
+            <Button variant="secondary" size="sm" onClick={onConnections}>
+              Connections
+            </Button>
+          }
+        />
+      </Grouped>
+    );
+
   return (
     <div className="flex flex-col gap-2">
       <Grouped>
         <Row
           icon={
-            <IconTile size="sm" className="text-white">
-              <span className="flex size-full items-center justify-center rounded-[inherit]" style={{ background: k.color }}>
-                <Icon />
-              </span>
+            // A soft tint of the kind's colour, like every other settings tile.
+            <IconTile size="sm" style={{ background: `color-mix(in srgb, ${k.color} 14%, transparent)`, color: k.color }}>
+              <Icon />
             </IconTile>
           }
           title={k.title}
@@ -168,7 +226,7 @@ function KindCard({
           <SwitchRow key={s.id} kindId={k.id} item={s} onChange={(on) => onSwitch(s.id, on)} />
         ))}
       </Grouped>
-      {k.note && <p className="max-w-[640px] px-4 type-footnote text-muted-foreground">{k.note}</p>}
+      {k.note && <p className="max-w-[640px] px-1 type-footnote text-muted-foreground">{k.note}</p>}
     </div>
   );
 }
@@ -322,7 +380,7 @@ function AddException({
         <Command>
           <p className="px-4 pt-3 pb-1 type-footnote font-semibold text-muted-foreground">{heading}</p>
           <CommandInput placeholder={search} />
-          <CommandList className="max-h-[260px]">
+          <CommandList className="max-h-[min(260px,calc(var(--radix-popover-content-available-height)-96px))]">
             <CommandEmpty>{empty}</CommandEmpty>
             {choices.map((o) => (
               <CommandItem

@@ -74,11 +74,17 @@ function apply(qc: QueryClient, event: Event) {
       );
       qc.removeQueries({ queryKey: keys.conversation(event.id) });
       break;
-    case "message_updated":
-      qc.setQueryData<ConversationDetail>(keys.conversation(event.message.conversation_id), (d) =>
+    case "message_updated": {
+      const key = keys.conversation(event.message.conversation_id);
+      qc.setQueryData<ConversationDetail>(key, (d) =>
         d ? { ...d, messages: upsert(d.messages, event.message) } : d,
       );
+      // A load of this conversation that is still on its way was answered before this
+      // change and would put the older message back when it lands: a finished reply
+      // stayed on "Thinking" until a reload. Ask again instead.
+      if (qc.getQueryState(key)?.fetchStatus === "fetching") qc.invalidateQueries({ queryKey: key });
       break;
+    }
     case "message_delta":
       qc.setQueryData<ConversationDetail>(keys.conversation(event.conversation_id), (d) =>
         d

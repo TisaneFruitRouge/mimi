@@ -37,7 +37,7 @@ import { api, keys } from "@/lib/api";
 export function SendInvitationsDialog({ event, onClose }: { event: CalendarEvent | null; onClose: () => void }) {
   return (
     <Dialog open={!!event} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="gap-5 bg-canvas sm:max-w-[440px]">
+      <DialogContent className="gap-5 sm:max-w-[440px]">
         {event && <SendInvitations key={event.id} event={event} onDone={onClose} />}
       </DialogContent>
     </Dialog>
@@ -72,7 +72,7 @@ function SendInvitations({ event, onDone }: { event: CalendarEvent; onDone: () =
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="type-title">Send invitations</DialogTitle>
+        <DialogTitle>Send invitations</DialogTitle>
         <DialogDescription>
           For “{event.title}”, {whenLong(event)}. Their calendar app lets them answer.
         </DialogDescription>
@@ -162,23 +162,25 @@ export function DeleteEventDialog({ event, onClose }: { event: CalendarEvent | n
               (google ? " Google tells your guests it's cancelled." : " Your guests aren't emailed: you can tell them next.")}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          {event?.repeats ? (
-            <>
-              <AlertDialogAction variant="secondary" onClick={() => remove(false)}>
-                Only this time
-              </AlertDialogAction>
-              <AlertDialogAction variant="destructive" onClick={() => remove(true)}>
-                Every time
-              </AlertDialogAction>
-            </>
-          ) : (
+        {event?.repeats ? (
+          // Three choices: one under the other, as system dialogs do, Cancel last.
+          <AlertDialogFooter className="grid-cols-1">
+            <AlertDialogAction variant="secondary" onClick={() => remove(false)}>
+              Only this time
+            </AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={() => remove(true)}>
+              Every time
+            </AlertDialogAction>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+          </AlertDialogFooter>
+        ) : (
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction variant="destructive" onClick={() => remove(false)}>
               Delete
             </AlertDialogAction>
-          )}
-        </AlertDialogFooter>
+          </AlertDialogFooter>
+        )}
       </AlertDialogContent>
     </AlertDialog>
   );

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { keepPreviousData, type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, Layers, Mail, MailOpen, Trash2, X } from "lucide-react";
+import { Archive, FolderPlus, Layers, Mail, MailOpen, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import type { MailBatchAction } from "@/bindings/MailBatchAction";
@@ -247,7 +247,7 @@ export function SelectionSummary({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="secondary" size="sm">
-                <FolderGlyph icon="folder" color="gray" /> Add to folder
+                <FolderPlus /> Add to folder
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="center">
@@ -299,7 +299,7 @@ export function BulkMenuItems({ bulk, folders, folder }: { bulk: Bulk; folders: 
       {folders.length > 0 && (
         <ContextMenuSub>
           <ContextMenuSubTrigger>
-            <FolderGlyph icon="folder" color="gray" /> Add to folder
+            <FolderPlus /> Add to folder
           </ContextMenuSubTrigger>
           <ContextMenuSubContent>
             {folders.map((f) => (

@@ -2646,6 +2646,40 @@ fn seed(fake: &FakeMail) {
         now - 90 * 60 * 1000,
         &[],
     );
+    // A conversation of several messages, the user's own among them: older ones fold.
+    let trip = "Trip to Lisbon in March";
+    fake.deliver("INBOX", &message("Nora Lindqvist <nora@example.com>", ME, trip, "Hi!\n\nI've been looking at flights for March. The 12th to the 16th looks cheapest, about 180 EUR return. Does that work for you?\n\nNora", "trip1@example.com", ""), now - 75 * 3600 * 1000, &["\\Seen"]);
+    fake.deliver("Sent", &message(ME, "Nora Lindqvist <nora@example.com>", &format!("Re: {trip}"), "Those dates work. Shall we look for a flat in Alfama?\n\n> I've been looking at flights for March.", "trip2@example.org", "In-Reply-To: <trip1@example.com>\r\nReferences: <trip1@example.com>\r\n"), now - 74 * 3600 * 1000, &["\\Seen"]);
+    fake.deliver("INBOX", &message("Nora Lindqvist <nora@example.com>", ME, &format!("Re: {trip}"), "Alfama would be lovely. I found two flats:\n\n1. A small one with a terrace, 95 EUR a night\n2. A bigger one near the tram, 120 EUR a night\n\nI'd go for the terrace. What do you think?", "trip3@example.com", "In-Reply-To: <trip2@example.org>\r\nReferences: <trip1@example.com> <trip2@example.org>\r\n"), now - 52 * 3600 * 1000, &["\\Seen"]);
+    fake.deliver("INBOX", &message("Nora Lindqvist <nora@example.com>", ME, &format!("Re: {trip}"), "The terrace one is nearly gone, so I need your answer by Friday. Can you also check whether your passport is still valid?\n\nNora", "trip4@example.com", "In-Reply-To: <trip3@example.com>\r\nReferences: <trip1@example.com> <trip2@example.org> <trip3@example.com>\r\n"), now - 4 * 3600 * 1000, &[]);
+    // A long subject, several people in To and Cc, and a long text with an address in it.
+    fake.deliver(
+        "INBOX",
+        &message(
+            "Residents' Association of the Quai des Tanneurs Building <association@quai-tanneurs.example>",
+            &format!("{ME}, Priya Shah <priya@work.example>, Sam Carter <sam@example.com>, Léa Martin <lea@example.com>"),
+            "Minutes of the annual general meeting, the vote on the new bicycle shelter and the works planned in the courtyard this winter",
+            "Dear neighbours,\n\nThank you to the forty-two of you who came on Tuesday. Here is what was decided.\n\nThe bicycle shelter was approved by 31 votes to 9. Work starts in January and should take three weeks; the courtyard stays open, but please keep the passage by the bins clear.\n\nThe heating contract goes to tender again. Three offers are expected before the end of the month and the committee will compare them at its next meeting.\n\nThe full minutes are at https://quai-tanneurs.example/minutes/2026-annual-general-meeting-with-every-attachment-and-the-detailed-accounts.pdf\n\nThe next meeting is on the first Tuesday of February.\n\nWith best wishes,\nThe committee",
+            "seed11@quai-tanneurs.example",
+            "Cc: Nora Lindqvist <nora@example.com>, Jonas Weber <jonas@work.example>\r\n",
+        ),
+        now - 20 * 3600 * 1000,
+        &[],
+    );
+    // Something the user sent, for the Sent view.
+    fake.deliver(
+        "Sent",
+        &message(
+            ME,
+            "Priya Shah <priya@work.example>",
+            "Slides for Thursday",
+            "Hi Priya,\n\nHere are the slides for Thursday. Tell me if anything is missing.",
+            "sent1@example.org",
+            "",
+        ),
+        now - 28 * 3600 * 1000,
+        &["\\Seen"],
+    );
     // A draft written in another mail app, answering Sam, for the Drafts view.
     fake.add_mailbox("Drafts", "\\Drafts");
     fake.deliver(

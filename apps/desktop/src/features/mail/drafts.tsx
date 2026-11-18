@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/context-menu";
 import { textOfDraftHtml } from "@/features/mail/body-editor";
 import { reopenDraft } from "@/features/mail/send-later";
+import { listDate } from "@/features/reminders/time";
 import { api, keys } from "@/lib/api";
 
 /*
@@ -253,15 +254,6 @@ export function DraftsNavItem({ active, onClick }: { active: boolean; onClick: (
   );
 }
 
-function changed(ms: number) {
-  const d = new Date(ms);
-  const now = new Date();
-  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  if (d.getFullYear() !== now.getFullYear())
-    return d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
-  return d.toLocaleDateString([], { day: "numeric", month: "short" });
-}
-
 const toLine = (to: string[]) =>
   to.length === 0 ? "No recipients yet" : `To ${to.map((a) => a.replace(/\s*<[^>]*>$/, "")).join(", ")}`;
 
@@ -285,18 +277,21 @@ async function deleteDraft(info: MailDraftInfo) {
 
 /** The middle column in the Drafts view: every draft, latest first. */
 export function DraftList({
+  title,
   selected,
   onOpen,
 }: {
+  /** The column's title, which the panel draws (in a narrow window it's the way out). */
+  title: React.ReactNode;
   selected: string | null;
   onOpen: (d: MailDraftInfo) => void;
 }) {
   const drafts = useMailDrafts();
   const list = drafts.data ?? [];
   return (
-    <div className="flex h-full w-[360px] shrink-0 flex-col pt-[68px] shadow-[inset_-0.5px_0_var(--separator)] max-lg:w-[320px]">
+    <div className="flex h-full w-[360px] shrink-0 flex-col pt-[72px] shadow-[inset_-0.5px_0_var(--separator)] max-lg:w-[320px]">
       <div className="px-4 pb-3">
-        <h2 className="type-title">Drafts</h2>
+        {title}
         <p className="type-subhead text-muted-foreground">
           Emails you started. Your other mail apps see them too.
         </p>
@@ -315,13 +310,13 @@ export function DraftList({
                 aria-selected={d.id === selected}
                 onClick={() => onOpen(d)}
                 className={cn(
-                  "flex flex-col gap-0.5 rounded-[10px] px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
+                  "flex flex-col gap-0.5 rounded-[10px] py-2.5 pr-3 pl-6 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
                   d.id === selected ? "bg-[rgb(118_118_128/0.14)]" : "hover:bg-[rgb(118_118_128/0.07)]",
                 )}
               >
                 <span className="flex items-baseline gap-2">
                   <span className="min-w-0 flex-1 truncate type-callout font-medium">{toLine(d.to)}</span>
-                  <span className="shrink-0 type-footnote text-faint tabular-nums">{changed(d.updated_at)}</span>
+                  <span className="shrink-0 type-footnote text-faint tabular-nums">{listDate(d.updated_at)}</span>
                 </span>
                 <span className="flex items-center gap-1.5">
                   <span className="min-w-0 flex-1 truncate type-subhead">{d.subject || "No subject"}</span>

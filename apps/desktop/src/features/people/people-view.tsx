@@ -138,9 +138,20 @@ export function PeopleView({
 
   const noOne = !people.isLoading && everyone.length === 0 && !query;
 
+  /**
+   * Where the keyboard goes when a dialog closes. Most are opened from a menu, which is
+   * gone by then, so focus would be left nowhere: it goes back to the list instead.
+   */
+  const backToList = (e: Event) => {
+    const row = list.current?.querySelector<HTMLElement>('[role="option"][tabindex="0"]');
+    if (!row) return;
+    e.preventDefault();
+    row.focus();
+  };
+
   return (
     <div className="flex h-full">
-      <aside className="flex h-full w-[300px] shrink-0 flex-col bg-[rgb(255_255_255/0.45)] pt-[68px] shadow-[inset_-0.5px_0_var(--separator)]">
+      <aside className="flex h-full w-[300px] shrink-0 flex-col bg-[rgb(255_255_255/0.45)] pt-[72px] shadow-[inset_-0.5px_0_var(--separator)]">
         <div className="flex items-center justify-between gap-2 px-4 pb-3">
           <h1 className="type-title">People</h1>
           <div className="flex gap-0.5">
@@ -192,7 +203,7 @@ export function PeopleView({
             </DropdownMenu>
           </div>
         </div>
-        <div className="px-3 pb-2">
+        <div className="px-3 pb-1.5">
           <label className="flex h-9 items-center gap-2 rounded-[10px] bg-fill px-3 focus-within:bg-background focus-within:shadow-[0_0_0_3px_rgb(200_242_93/0.35)]">
             <Search className="size-4 shrink-0 text-faint" />
             <input
@@ -214,7 +225,7 @@ export function PeopleView({
           <button
             onClick={() => onOpenPerson(null)}
             className={cn(
-              "mx-3 mb-2 flex items-center gap-2 rounded-[10px] bg-cloud-soft px-3 py-2 text-left type-subhead text-cloud hover:brightness-[0.98]",
+              "mx-3 mt-0.5 mb-1.5 flex items-center gap-2 rounded-[10px] bg-cloud-soft px-3 py-2 text-left type-subhead text-cloud hover:brightness-[0.98]",
               !personId && "ring-1 ring-cloud/30",
             )}
           >
@@ -226,7 +237,7 @@ export function PeopleView({
           ref={list}
           role="listbox"
           aria-label="People"
-          className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-4"
+          className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pt-0.5 pb-4"
           aria-multiselectable
           onKeyDown={(e) => {
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -295,7 +306,9 @@ export function PeopleView({
                 >
                   <PersonAvatar id={p.id} name={p.name} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate type-callout font-medium">{p.name}</span>
+                    <span className="block truncate type-callout font-medium" title={p.name}>
+                      {p.name}
+                    </span>
                     {p.nickname && <span className="block truncate type-footnote text-muted-foreground">{p.nickname}</span>}
                   </span>
                   <ChannelIcons channels={p.channels} />
@@ -366,7 +379,8 @@ export function PeopleView({
                 <Duplicates pairs={duplicates} onMerged={(id) => onOpenPerson(id)} />
               </>
             ) : (
-              <div className="mt-24 flex flex-col items-center gap-3 text-center">
+              // In the middle of the pane, where Mail's "Choose a conversation" sits.
+              <div className="mt-[max(6rem,calc(50dvh-143px))] flex flex-col items-center gap-3 text-center">
                 <IconTile size="lg" className="bg-fill text-muted-foreground">
                   <Users />
                 </IconTile>
@@ -387,10 +401,18 @@ export function PeopleView({
         onClose={() => setDeleting(null)}
         onDeleted={afterDelete}
         onRestored={(id) => onOpenPerson(id)}
+        onCloseAutoFocus={backToList}
       />
-      <RemovedContactsDialog open={showRemoved} onOpenChange={setShowRemoved} onRestored={(id) => onOpenPerson(id)} />
+      <RemovedContactsDialog
+        open={showRemoved}
+        onOpenChange={setShowRemoved}
+        onRestored={(id) => onOpenPerson(id)}
+        onCloseAutoFocus={backToList}
+      />
       <MergePicker
         person={picking}
+        // Not when the merge confirmation follows: that one has the keyboard then.
+        onCloseAutoFocus={merging ? undefined : backToList}
         onClose={() => setPicking(null)}
         onPick={(other) => {
           if (!picking) return;
@@ -398,7 +420,7 @@ export function PeopleView({
           setPicking(null);
         }}
       />
-      <MergeDialog plan={merging} onClose={() => setMerging(null)} onMerged={afterMerge} />
+      <MergeDialog plan={merging} onClose={() => setMerging(null)} onMerged={afterMerge} onCloseAutoFocus={backToList} />
     </div>
   );
 }
@@ -416,7 +438,7 @@ function Chosen({
   return (
     <Page className="max-w-[560px]">
       <div className="mt-16 flex flex-col items-center gap-4 text-center">
-        <div className="flex -space-x-3">
+        <div className="flex -space-x-2">
           {people.slice(0, 5).map((p) => (
             <span key={p.id} className="rounded-full ring-[3px] ring-canvas">
               <PersonAvatar id={p.id} name={p.name} size="lg" />
@@ -474,7 +496,7 @@ function Duplicates({ pairs, onMerged }: { pairs: DuplicateSuggestion[]; onMerge
             <Row
               key={key}
               icon={
-                <div className="flex -space-x-2">
+                <div className="flex -space-x-1">
                   <span className="rounded-full ring-2 ring-background">
                     <PersonAvatar id={a.id} name={a.name} size="sm" />
                   </span>
@@ -489,10 +511,9 @@ function Duplicates({ pairs, onMerged }: { pairs: DuplicateSuggestion[]; onMerge
                 </>
               }
               detail={
-                <span className="inline-flex items-center gap-2">
-                  <ChannelIcons channels={a.channels} />
-                  <span className="text-faint">·</span>
-                  <ChannelIcons channels={b.channels} />
+                // What tells the two apart: each one's numbers and addresses.
+                <span title={`${reachLine(a)} and ${reachLine(b)}`}>
+                  {reachLine(a)} <span className="text-faint">and</span> {reachLine(b)}
                 </span>
               }
               trailing={

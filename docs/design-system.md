@@ -107,7 +107,9 @@ Mono is only for things the user literally types (e.g. `/newbot`).
 - The top bar's is `bar-material`, faded in by opacity only: never transition
   `backdrop-filter`, and keep scroll state out of the shell's React state
   (`lib/scroll-edge.ts`). The bar gains its material and hairline only once something is
-  scrolled under it (`Page` reports the scroll edge).
+  scrolled under it (`Page` reports the scroll edge). `useScrollEdge` measures again
+  when its view renders or its content changes size and drops its report when the view
+  goes away, so the bar is clear again over a view that starts at the top.
 - Elevation: `--shadow-card` < `--shadow-raised` < `--shadow-float` (popovers, sheets),
   never borders.
 - Radii: controls 10, small cards 14, cards 18, sheets 22, composer 24.
@@ -127,9 +129,36 @@ Page pieces (`src/components/page.tsx`):
 - `IconTile`: tinted rounded-square icon, sm/md/lg.
 - `Pill`: small capsule label.
 
+Dialogs (`components/ui/dialog.tsx`): most are opened from state, without a
+`DialogTrigger`, so `DialogContent` remembers what had focus as it opens and gives focus
+back to it on closing (when it's still on screen and nothing else took focus). A dialog
+opened from a menu item has nothing to go back to: pass `onCloseAutoFocus` and focus
+something sensible (People focuses the selected row).
+
+Every form dialog looks the same: `DialogContent`'s own white surface (no `bg-canvas`),
+a `DialogHeader` with the default `DialogTitle` and a one-line `DialogDescription`,
+fields each under a `Label` (no placeholder-only fields; "Optional" goes in the
+placeholder), and last a `DialogFooter` with a ghost "Cancel" then the primary action.
+Notes about privacy sit above the footer, not under it. A footer that stays in view
+while the fields scroll (`sticky`) is `bg-background` like the dialog. Step-by-step
+guides (connecting Telegram, adding a model source) keep their buttons inside the steps,
+and the event sheet, which shows rather than asks, is the one grey (`bg-canvas`) dialog.
+
 Buttons (`components/ui/button.tsx`): `default` (dark, primary), `lime` (signature
 positive action), `secondary` (grey fill), `ghost`, `outline`, `destructive`. All press
 with a slight scale.
+
+Dates are written day first and in English, whatever the browser's language ("Wed 18
+Nov", "18 November 2026"): always format with `DATE_LOCALE` (`lib/dates.ts`), never
+`toLocaleDateString([])`. Times of day are `clock()`.
+
+Dates and times (`components/ui/date-time.tsx`): a date is entered with `DateField`
+("Wed 18 Nov 2026", a small month that starts on Monday, today in red, the chosen day
+dark) and a time of day with `TimeField` (always 24 hours, "7:00" and "20:30" as
+`clock()` prints them; typed loosely, stepped a quarter of an hour with ↑ ↓, or picked
+from a list of half hours). Never use the browser's `<input type="date">` or
+`type="time"`: they follow the browser's locale ("11/18/2026", "10:00 AM"). Both keep
+the native value formats, "YYYY-MM-DD" and "HH:MM".
 
 Put destructive and rarely used actions in a "…" `DropdownMenu`, not in the row. Confirm
 destructive actions with the centred, macOS-style `AlertDialog` (`AlertDialogAction
@@ -147,7 +176,7 @@ between a section label and its content, 12px grid gaps.
 
 - Panels are full-height screens under the top bar.
 - Master–detail screens (People, Settings) use a left column on a translucent white
-  (`bg-[rgb(255_255_255/0.45)]`, hairline on the right, starting 68–76px down so it
+  (`bg-[rgb(255_255_255/0.45)]`, hairline on the right, starting 72–76px down so it
   clears the bar) and the detail as a normal `Page` beside it.
 - Lists in a column are arrow-key navigable (`role="listbox"` / sidebar `nav`), with the
   selection in grey fill, not lime.

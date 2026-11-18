@@ -39,10 +39,13 @@ export function MergePicker({
   person,
   onClose,
   onPick,
+  onCloseAutoFocus,
 }: {
   person: { id: string; name: string } | null;
   onClose: () => void;
   onPick: (other: string) => void;
+  /** Where focus goes once the dialog has closed. */
+  onCloseAutoFocus?: (e: Event) => void;
 }) {
   const [query, setQuery] = useState("");
   useEffect(() => {
@@ -61,6 +64,7 @@ export function MergePicker({
       <DialogContent
         showCloseButton={false}
         className="top-[18%] translate-y-0 gap-0 overflow-hidden rounded-[20px] p-0 sm:max-w-[520px]"
+        onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader className="gap-0.5 px-4 pt-4 pb-3 text-left">
           <DialogTitle className="type-headline">Merge {person?.name} with…</DialogTitle>
@@ -120,11 +124,14 @@ export function MergeDialog({
   plan,
   onClose,
   onMerged,
+  onCloseAutoFocus,
 }: {
   plan: MergePlan | null;
   onClose: () => void;
   /** With the kept person's id: after the merge, and again after an undo. */
   onMerged: (id: string) => void;
+  /** Where focus goes once the dialog has closed. */
+  onCloseAutoFocus?: (e: Event) => void;
 }) {
   const qc = useQueryClient();
   // Keep the last plan while the sheet animates out.
@@ -171,9 +178,9 @@ export function MergeDialog({
 
   return (
     <Dialog open={!!plan} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="gap-5 bg-canvas sm:max-w-[520px]">
+      <DialogContent className="gap-5 sm:max-w-[520px]" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
-          <DialogTitle className="type-title">Merge {count} contacts</DialogTitle>
+          <DialogTitle>Merge {count} contacts</DialogTitle>
           <DialogDescription>
             They become one person, with every way to reach them. Your address books aren't changed.
           </DialogDescription>
@@ -188,7 +195,7 @@ export function MergeDialog({
             <div className="flex items-center gap-3">
               <div className="flex -space-x-2">
                 {data.people.slice(0, 5).map((p) => (
-                  <span key={p.id} className="rounded-full ring-2 ring-canvas">
+                  <span key={p.id} className="rounded-full ring-2 ring-background">
                     <PersonAvatar id={p.id} name={p.name} />
                   </span>
                 ))}

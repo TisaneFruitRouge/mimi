@@ -1,3 +1,4 @@
+import { DATE_LOCALE } from "@/lib/dates";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BookOpen, Cloud, Loader2, Plus, ShieldCheck, Sparkles, Trash2, UserRound } from "lucide-react";
@@ -17,7 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Page, PageHeader, Pill } from "@/components/page";
+import { Grouped, IconTile, Page, PageHeader, Pill, Row, Section } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -38,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { api, keys } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
@@ -54,6 +56,8 @@ const FOLDERS: { id: string; label: string }[] = [
   { id: "health", label: "Health" },
   { id: "notes", label: "Other" },
 ];
+
+const wrap = "[&_.truncate]:whitespace-normal";
 
 const folderOf = (path: string) => path.split("/")[0] ?? "notes";
 
@@ -79,6 +83,7 @@ export function MemoryView() {
       ),
     [notes],
   );
+  const nothingToForget = notes.length === 0 && !memory.data?.profile;
   // Keep a selection while notes come and go.
   useEffect(() => {
     if (selected && !notes.some((n) => n.path === selected)) setSelected(null);
@@ -94,7 +99,7 @@ export function MemoryView() {
         />
 
         {active?.provider.locality === "cloud" && (
-          <div className="flex items-start gap-3 rounded-2xl bg-cloud-soft px-5 py-4 text-[13.5px] leading-relaxed text-cloud">
+          <div className="flex items-start gap-3 rounded-[16px] bg-cloud-soft px-4 py-3.5 type-subhead text-cloud">
             <Cloud className="mt-0.5 size-4 shrink-0" />
             You're using {active.provider.name}, a cloud service. The parts of your memory that
             matter to a message are sent to it along with the message.
@@ -106,39 +111,46 @@ export function MemoryView() {
         ) : (
           memory.data && (
             <>
-              <LearningCard learning={memory.data.learning} />
-              <MeaningCard semantic={memory.data.semantic} />
+              <Section title="How it learns">
+                <Grouped>
+                  <LearningRow learning={memory.data.learning} />
+                  <MeaningRow semantic={memory.data.semantic} />
+                </Grouped>
+              </Section>
               <ProfileCard profile={memory.data.profile} limit={memory.data.profile_limit} />
             </>
           )
         )}
 
-        <section className="flex flex-col gap-3">
-          <div className="flex items-end justify-between">
-            <SectionLabel>Notes</SectionLabel>
-            <Button variant="ghost" size="sm" onClick={() => setAdding(true)} className="-mr-2 text-muted-foreground">
+        <Section
+          title="Notes"
+          action={
+            <Button variant="ghost" size="sm" className="-mr-2 -mb-[7px] text-muted-foreground" onClick={() => setAdding(true)}>
               <Plus /> Add a note
             </Button>
-          </div>
-          {!memory.isLoading && notes.length === 0 ? (
-            <div className="flex items-center gap-4 surface px-5 py-5">
-              <div className="flex size-10 items-center justify-center rounded-xl bg-subtle text-faint">
-                <BookOpen className="size-5" />
-              </div>
-              <div>
-                <p className="text-[14.5px] font-medium">Nothing remembered yet</p>
-                <p className="text-[13px] text-muted-foreground">
-                  Tell your assistant about the people in your life, your routines and what you
-                  like. It keeps notes here.
-                </p>
-              </div>
-            </div>
+          }
+        >
+          {memory.isLoading ? (
+            <Skeleton className="h-40 rounded-[18px]" />
+          ) : notes.length === 0 ? (
+            <Grouped>
+              <Row
+                icon={
+                  <IconTile size="sm" className="bg-fill text-muted-foreground">
+                    <BookOpen />
+                  </IconTile>
+                }
+                title="Nothing remembered yet"
+                detail="Tell your assistant about the people in your life, your routines and what you like. It keeps notes here."
+                className={wrap}
+              />
+            </Grouped>
           ) : (
             <div className="surface grid min-h-80 grid-cols-[260px_1fr] overflow-hidden">
               <nav aria-label="Notes" className="flex flex-col gap-4 overflow-y-auto bg-subtle/60 p-3 shadow-[inset_-0.5px_0_0_var(--separator)]">
                 {groups.map((g) => (
                   <div key={g.id} className="flex flex-col gap-0.5">
-                    <span className="px-2 pb-1 text-[12px] font-medium text-faint">{g.label}</span>
+                    <span className="px-2 pb-1 type-footnote font-medium text-faint">{g.label}</span>
                     {g.notes.map((n) => (
                       <NoteButton key={n.path} note={n} active={n.path === selected} onClick={() => setSelected(n.path)} />
                     ))}
@@ -149,29 +161,40 @@ export function MemoryView() {
                 {selected ? (
                   <NoteEditor key={selected} path={selected} />
                 ) : (
-                  <p className="p-6 text-[13.5px] text-muted-foreground">Choose a note.</p>
+                  <p className="p-6 type-subhead text-muted-foreground">Choose a note.</p>
                 )}
               </div>
             </div>
           )}
-        </section>
+        </Section>
 
-        <section className="surface flex items-center justify-between gap-4 px-5 py-4">
-          <div>
-            <p className="text-[14.5px] font-medium">Forget everything</p>
-            <p className="text-[13px] text-muted-foreground">
-              Deletes all memories. Your conversations are kept.
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            className="text-destructive hover:text-destructive"
-            onClick={() => setForgetting(true)}
-            disabled={!memory.data || (notes.length === 0 && !memory.data.profile)}
-          >
-            Forget everything
-          </Button>
-        </section>
+        {memory.data && (
+          <Section title="Start over">
+            <Grouped>
+              <Row
+                icon={
+                  <IconTile size="sm" className="bg-[rgb(255_59_48/0.12)] text-destructive">
+                    <Trash2 />
+                  </IconTile>
+                }
+                title="Forget everything"
+                detail={
+                  nothingToForget
+                    ? "Nothing to forget: your assistant hasn't remembered anything yet."
+                    : "Deletes all memories. Your conversations are kept."
+                }
+                className={wrap}
+                trailing={
+                  !nothingToForget && (
+                    <Button variant="destructive" size="sm" onClick={() => setForgetting(true)}>
+                      Forget everything…
+                    </Button>
+                  )
+                }
+              />
+            </Grouped>
+          </Section>
+        )}
       </Page>
 
       <AddNoteDialog
@@ -194,7 +217,7 @@ export function MemoryView() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
+              variant="destructive"
               onClick={() =>
                 api
                   .forgetEverything()
@@ -211,13 +234,7 @@ export function MemoryView() {
   );
 }
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="section-label">{children}</h2>
-  );
-}
-
-function LearningCard({ learning }: { learning: boolean }) {
+function LearningRow({ learning }: { learning: boolean }) {
   const [busy, setBusy] = useState(false);
   const toggle = async () => {
     setBusy(true);
@@ -230,56 +247,28 @@ function LearningCard({ learning }: { learning: boolean }) {
     }
   };
   return (
-    <div className="flex items-center gap-4 surface px-5 py-4">
-      <ShieldCheck className="size-5 shrink-0 text-private" />
-      <div className="min-w-0 flex-1">
-        <p className="text-[14.5px] font-medium">Learn from conversations</p>
-        <p className="text-[13px] leading-relaxed text-muted-foreground">
-          {learning
-            ? "Your assistant notices lasting things you tell it, like who's who in your life, and remembers them."
-            : "Paused. Nothing new is remembered, but your assistant still uses what it already knows."}
-        </p>
-      </div>
-      <Switch checked={learning} label="Learn from conversations" disabled={busy} onClick={toggle} />
-    </div>
-  );
-}
-
-function Switch({
-  checked,
-  label,
-  disabled,
-  onClick,
-}: {
-  checked: boolean;
-  label: string;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-60",
-        checked ? "bg-private" : "bg-input",
-      )}
-    >
-      <span
-        className={cn(
-          "absolute top-1 left-1 size-5 rounded-full bg-white shadow-sm transition-transform",
-          checked && "translate-x-5",
-        )}
-      />
-    </button>
+    <Row
+      icon={
+        <IconTile size="sm" className="bg-private-soft text-private">
+          <ShieldCheck />
+        </IconTile>
+      }
+      title="Learn from conversations"
+      detail={
+        learning
+          ? "Your assistant notices lasting things you tell it, like who's who in your life, and remembers them."
+          : "Paused. Nothing new is remembered, but your assistant still uses what it already knows."
+      }
+      className={wrap}
+      trailing={
+        <Switch checked={learning} disabled={busy} onCheckedChange={toggle} aria-label="Learn from conversations" />
+      }
+    />
   );
 }
 
 /** "Understands meaning": finding notes by what they're about, with a small local model. */
-function MeaningCard({ semantic }: { semantic: MemorySemantic }) {
+function MeaningRow({ semantic }: { semantic: MemorySemantic }) {
   const [busy, setBusy] = useState(false);
   const pulls = useQuery({ queryKey: keys.pulls, queryFn: api.pulls });
   const pull = pulls.data?.find(
@@ -304,7 +293,7 @@ function MeaningCard({ semantic }: { semantic: MemorySemantic }) {
 
   let detail: React.ReactNode;
   if (!semantic.available) {
-    detail = "Needs Mimi's built-in model runtime or Ollama on this computer.";
+    detail = "Needs a model on this computer: Mimi's own, or Ollama.";
   } else if (!on) {
     detail = `Finds notes by what they're about, not only their words: “my sibling” finds your sister's note, in any language. A one-time ${size} download, kept on your own devices.`;
   } else if (pull) {
@@ -320,26 +309,37 @@ function MeaningCard({ semantic }: { semantic: MemorySemantic }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 surface px-5 py-4">
-      <div className="flex items-center gap-4">
-        <Sparkles className="size-5 shrink-0 text-private" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[14.5px] font-medium">Understands meaning</p>
-          <p className="text-[13px] leading-relaxed text-muted-foreground">{detail}</p>
+    <div>
+      <Row
+        icon={
+          <IconTile size="sm" className="bg-private-soft text-private">
+            <Sparkles />
+          </IconTile>
+        }
+        title="Understands meaning"
+        detail={detail}
+        className={wrap}
+        trailing={
+          <>
+            {on && semantic.available && !semantic.installed && !pull && (
+              <Button variant="secondary" size="sm" disabled={busy} onClick={() => set(true)}>
+                Try again
+              </Button>
+            )}
+            <Switch
+              checked={on}
+              disabled={busy || !semantic.available}
+              onCheckedChange={() => set(!on)}
+              aria-label="Understands meaning"
+            />
+          </>
+        }
+      />
+      {on && pull && (
+        <div className="px-4 pb-3">
+          <Progress value={pct ?? 0} aria-label="Download progress" />
         </div>
-        {on && semantic.available && !semantic.installed && !pull && (
-          <Button variant="secondary" size="sm" disabled={busy} onClick={() => set(true)}>
-            Try again
-          </Button>
-        )}
-        <Switch
-          checked={on}
-          label="Understands meaning"
-          disabled={busy || !semantic.available}
-          onClick={() => set(!on)}
-        />
-      </div>
-      {on && pull && <Progress value={pct ?? 0} aria-label="Download progress" />}
+      )}
     </div>
   );
 }
@@ -362,10 +362,10 @@ function ProfileCard({ profile, limit }: { profile: string; limit: number }) {
     }
   };
   return (
-    <section className="flex flex-col gap-3">
-      <SectionLabel>About you</SectionLabel>
-      <div className="surface flex flex-col gap-3 p-5">
-        <p className="text-[13px] text-muted-foreground">
+    <Section title="About you">
+      <div className="grouped">
+        <div className="flex flex-col gap-3 p-4">
+        <p className="type-subhead text-muted-foreground">
           The essentials your assistant always keeps in mind. Details live in the notes below.
         </p>
         <Textarea
@@ -373,10 +373,10 @@ function ProfileCard({ profile, limit }: { profile: string; limit: number }) {
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Nothing yet. Your assistant fills this in as you talk, or you can write a few lines about yourself."
           aria-label="About you"
-          className="min-h-32 text-[14.5px] leading-relaxed"
+          className="min-h-32 type-callout leading-relaxed"
         />
         <div className="flex items-center justify-between">
-          <span className={cn("text-[12.5px]", count > limit ? "text-destructive" : "text-faint")}>
+          <span className={cn("type-footnote", count > limit ? "text-destructive" : "text-faint")}>
             {count} of {limit} characters
           </span>
           <div className="flex gap-2">
@@ -390,8 +390,9 @@ function ProfileCard({ profile, limit }: { profile: string; limit: number }) {
             </Button>
           </div>
         </div>
+        </div>
       </div>
-    </section>
+    </Section>
   );
 }
 
@@ -504,7 +505,7 @@ function NoteEditor({ path }: { path: string }) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
+              variant="destructive"
               onClick={() => api.deleteMemoryNote(path).catch((e) => toast.error(e.message))}
             >
               Delete
@@ -599,6 +600,9 @@ function AddNoteDialog({
             />
           </div>
           <DialogFooter>
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
             <Button type="submit" disabled={busy || !title.trim() || !body.trim()}>
               {busy && <Loader2 className="animate-spin" />} Add
             </Button>
@@ -625,5 +629,5 @@ function relativeDay(ms: number) {
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";
   if (days < 30) return `${days} days ago`;
-  return new Date(ms).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+  return new Date(ms).toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric" });
 }

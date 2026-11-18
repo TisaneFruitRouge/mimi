@@ -116,6 +116,13 @@ optional switches (`Kind::switches`). `GET /v1/permissions` serves them with the
 choices (`PermissionKind`), and the Permissions page renders only that, so a new kind is
 a `Governs` variant, a descriptor, and `Tool::governed_by` on its tools.
 
+A kind whose app isn't connected (`needs` in `permissions-view.tsx`: email for
+`send_mail`, Matrix for `send_messages`, a calendar for the two event kinds) shows as one
+quiet row saying what to connect, with a button to Connections, instead of choices about
+an app the user doesn't have. Only while its choice is untouched (default autonomy, no
+exceptions, no switch on): a kind the user already changed always shows in full, so an
+"Automatic" is never hidden.
+
 | Kind | Default | Exceptions | Tools |
 | --- | --- | --- | --- |
 | `send_mail` | ask | people | `mail_send`, `calendar_send_invitations` |

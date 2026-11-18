@@ -74,7 +74,7 @@ export function UpdatesGroup() {
                   See what's new
                 </Button>
               )}
-              <Button variant="ghost" size="sm" disabled={checking} onClick={checkNow}>
+              <Button variant="secondary" size="sm" disabled={checking} onClick={checkNow}>
                 {checking && <Loader2 className="animate-spin" />} Check now
               </Button>
             </>

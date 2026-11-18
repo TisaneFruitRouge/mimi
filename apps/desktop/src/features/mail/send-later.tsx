@@ -8,6 +8,7 @@ import type { MailDraft } from "@/bindings/MailDraft";
 import type { OutgoingMail } from "@/bindings/OutgoingMail";
 import { Grouped, IconTile, Row, Section } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { DateField, TimeField } from "@/components/ui/date-time";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,7 +35,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { clock, when } from "@/features/reminders/time";
 import { api, keys } from "@/lib/api";
@@ -116,7 +116,14 @@ const atTime = (ms: number) => {
   const w = when(ms);
   return /^(Today|Tomorrow|Yesterday)\b/.test(w) ? w[0].toLowerCase() + w.slice(1) : `on ${w}`;
 };
-const sentLabel = (d: MailDraft) => (d.to.length === 1 ? `Sent to ${d.to[0]}` : "Sent");
+/** `when` after "Scheduled for": "tomorrow at 8:00", "Friday at 7:00". */
+const forTime = (ms: number) => {
+  const w = when(ms);
+  return /^(Today|Tomorrow|Yesterday)\b/.test(w) ? w[0].toLowerCase() + w.slice(1) : w;
+};
+/** "Sam Carter <sam@example.com>" as the list names people: "Sam Carter". */
+const shortName = (a: string) => a.replace(/\s*<[^>]*>$/, "") || a;
+const sentLabel = (d: MailDraft) => (d.to.length === 1 ? `Sent to ${shortName(d.to[0])}` : "Sent");
 
 /** "Sending…" with Undo, for as long as the daemon waits. */
 export function announceQueued(item: OutgoingMail, origin: string) {
@@ -125,7 +132,7 @@ export function announceQueued(item: OutgoingMail, origin: string) {
     return;
   }
   if (item.kind === "scheduled") {
-    toast.success(`Scheduled for ${when(item.send_at)}`, {
+    toast.success(`Scheduled for ${forTime(item.send_at)}`, {
       id: item.id,
       description: "It's in Scheduled in Mail until then.",
       action: { label: "Undo", onClick: () => takeBack(item, origin) },
@@ -164,7 +171,7 @@ export function announceOutbox(item: OutgoingMail) {
       action: undefined,
       description: late
         ? `It was due ${atTime(item.send_at)}, when this computer was off or asleep.`
-        : `Scheduled for ${when(item.send_at)}.`,
+        : `Scheduled for ${forTime(item.send_at)}.`,
     });
   } else if (item.status === "failed") {
     mine.delete(item.id);
@@ -308,15 +315,12 @@ function PickTime({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{OFF_NOTE}</DialogDescription>
         </DialogHeader>
-        <div className="flex gap-2">
-          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
-          <Input
-            type="time"
-            value={time}
-            onChange={(e) => setTime(e.target.value)}
-            aria-label="Time"
-            className="w-[136px] shrink-0"
-          />
+        <div className="flex flex-col gap-1.5">
+          <span className="type-callout font-medium">When</span>
+          <div className="flex gap-2">
+            <DateField value={date} onChange={setDate} aria-label="Date" className="min-w-0 flex-1" />
+            <TimeField value={time} onChange={setTime} aria-label="Time" className="w-[84px] shrink-0" />
+          </div>
         </div>
         <p className={cn("type-subhead", valid ? "text-muted-foreground" : "text-destructive")}>
           {valid ? `It goes ${atTime(at)}.` : "Pick a time in the future."}
@@ -341,6 +345,9 @@ export const useOutbox = () => useQuery({ queryKey: keys.mailOutbox, queryFn: ap
 /** What waits in Scheduled: everything but sends still in their Undo seconds. */
 const shown = (list: OutgoingMail[] | undefined) =>
   (list ?? []).filter((i) => i.kind === "scheduled" || i.status === "failed" || i.error !== null);
+
+/** How many wait in Scheduled, as the sidebar's entry counts them. */
+export const useScheduledCount = () => shown(useOutbox().data).length;
 
 /** The sidebar's "Scheduled" entry, with how many wait and a mark when one wasn't sent. */
 export function ScheduledNavItem({ active, onClick }: { active: boolean; onClick: () => void }) {
@@ -374,18 +381,21 @@ function statusLine(i: OutgoingMail) {
 
 /** The middle column in the Scheduled view: what's waiting, problems first. */
 export function ScheduledList({
+  title,
   selected,
   onSelect,
 }: {
+  /** The column's title, which the panel draws (in a narrow window it's the way out). */
+  title: React.ReactNode;
   selected: string | null;
   onSelect: (id: string) => void;
 }) {
   const outbox = useOutbox();
   const items = shown(outbox.data);
   return (
-    <div className="flex h-full w-[360px] shrink-0 flex-col pt-[68px] shadow-[inset_-0.5px_0_var(--separator)] max-lg:w-[320px]">
+    <div className="flex h-full w-[360px] shrink-0 flex-col pt-[72px] shadow-[inset_-0.5px_0_var(--separator)] max-lg:w-[320px]">
       <div className="px-4 pb-3">
-        <h2 className="type-title">Scheduled</h2>
+        {title}
         <p className="type-subhead text-muted-foreground">Emails waiting for the time you chose.</p>
       </div>
       <div role="listbox" aria-label="Scheduled emails" className="flex min-h-0 flex-1 flex-col gap-px overflow-y-auto px-2 pb-4">
@@ -401,12 +411,12 @@ export function ScheduledList({
             aria-selected={i.id === selected}
             onClick={() => onSelect(i.id)}
             className={cn(
-              "flex flex-col gap-0.5 rounded-[10px] px-3 py-2.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
+              "flex flex-col gap-0.5 rounded-[10px] py-2.5 pr-3 pl-6 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
               i.id === selected ? "bg-[rgb(118_118_128/0.14)]" : "hover:bg-[rgb(118_118_128/0.07)]",
             )}
           >
             <span className="flex items-baseline gap-2">
-              <span className="min-w-0 flex-1 truncate type-callout font-medium">To {i.draft.to.join(", ")}</span>
+              <span className="min-w-0 flex-1 truncate type-callout font-medium">To {i.draft.to.map(shortName).join(", ")}</span>
               <span
                 className={cn(
                   "shrink-0 type-footnote tabular-nums",
@@ -442,7 +452,8 @@ export function ScheduledReader({
 }) {
   const onScroll = useScrollEdge();
   const qc = useQueryClient();
-  const item = shown(useOutbox().data).find((i) => i.id === id) ?? null;
+  const waiting = shown(useOutbox().data);
+  const item = waiting.find((i) => i.id === id) ?? null;
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -452,10 +463,15 @@ export function ScheduledReader({
         <IconTile size="lg" className="bg-fill text-muted-foreground">
           <Clock />
         </IconTile>
-        <p className="type-headline">Choose a scheduled email</p>
-        <p className="max-w-sm type-callout text-muted-foreground">
-          Send it now, change its time, edit it, or cancel it.
-        </p>
+        {/* With nothing waiting there is nothing to choose, and the list says so already. */}
+        {waiting.length > 0 && (
+          <>
+            <p className="type-headline">Choose a scheduled email</p>
+            <p className="max-w-sm type-callout text-muted-foreground">
+              Send it now, change its time, edit it, or cancel it.
+            </p>
+          </>
+        )}
       </div>
     );
   }
@@ -484,7 +500,7 @@ export function ScheduledReader({
   const failed = item.status === "failed";
   return (
     <div className="h-full overflow-y-auto" onScroll={onScroll}>
-      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-6 pt-[84px] pb-20">
+      <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-6 pt-[74px] pb-20">
         <header className="flex flex-col gap-3">
           <h1 className="type-title">{subjectOf(d)}</h1>
           <div className="flex flex-wrap gap-2">
@@ -569,7 +585,7 @@ export function ScheduledReader({
         onClose={() => setPicking(false)}
         onPick={(at) => {
           setPicking(false);
-          run(() => api.rescheduleOutgoing(item.id, at), `Scheduled for ${when(at)}`);
+          run(() => api.rescheduleOutgoing(item.id, at), `Scheduled for ${forTime(at)}`);
         }}
       />
       <AlertDialog open={cancelling} onOpenChange={setCancelling}>
@@ -580,12 +596,13 @@ export function ScheduledReader({
               “{subjectOf(d)}” won't be sent. You can keep it as a draft to finish later, or delete it.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Don't cancel</AlertDialogCancel>
+          {/* Three choices: one under the other, as two columns would leave one alone. */}
+          <AlertDialogFooter className="grid-cols-1">
+            <AlertDialogAction onClick={() => takeOut(true)}>Keep as draft</AlertDialogAction>
             <AlertDialogAction variant="destructive" onClick={() => takeOut(false)}>
               Delete it
             </AlertDialogAction>
-            <AlertDialogAction onClick={() => takeOut(true)}>Keep as draft</AlertDialogAction>
+            <AlertDialogCancel>Don't cancel</AlertDialogCancel>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -606,12 +623,12 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const waits = [0, 5, 10, 20, 30];
 
-/** Settings: how long Send waits so it can be undone. */
+/** Settings › Email: how long Send waits so it can be undone. */
 export function UndoSendSetting() {
   const settings = useSettings().data;
   if (!settings) return null;
   return (
-    <Section title="Email">
+    <Section title="Sending">
       <Grouped>
         <Row
           icon={

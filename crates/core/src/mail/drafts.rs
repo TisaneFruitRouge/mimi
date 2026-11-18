@@ -162,7 +162,8 @@ pub async fn list(state: &AppState) -> Result<Vec<MailDraftInfo>, String> {
                     connection_id: r.get::<_, Option<String>>(1)?.and_then(|s| s.parse().ok()),
                     subject: r.get(2)?,
                     to: serde_json::from_str(&r.get::<_, String>(3)?).unwrap_or_default(),
-                    snippet: r.get(4)?,
+                    // Again, for drafts saved before previews were tidied.
+                    snippet: parse::snippet(&r.get::<_, String>(4)?),
                     updated_at: r.get(5)?,
                     reply_to: r.get(6)?,
                     files: r.get(7)?,

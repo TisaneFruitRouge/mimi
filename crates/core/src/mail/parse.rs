@@ -618,15 +618,89 @@ pub fn strip_quoted(body: &str) -> String {
     out.join("\n").trim().to_owned()
 }
 
-/// A one-line preview of a body.
+/// A one-line preview of a body, as prose: text converted from HTML (`html_to_text`)
+/// carries rule lines, table borders, `#` headings, `**bold**`, `[picture]` lines and
+/// `[link][1]` references, which read badly in a list.
 pub fn snippet(body: &str) -> String {
     let text = strip_quoted(body);
-    let collapsed = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut words: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let line = line.trim();
+        // Rules and table borders: nothing to read on the line.
+        if !line.chars().any(char::is_alphanumeric) {
+            continue;
+        }
+        // A picture's description on its own line, and the list of link addresses.
+        if line.starts_with('[') && line.ends_with(']') && !line[1..].contains('[') {
+            continue;
+        }
+        if link_definition(line) {
+            continue;
+        }
+        let line = line.trim_start_matches('#').trim_start();
+        words.extend(unmarked(line).split_whitespace().map(str::to_owned));
+    }
+    let collapsed = words.join(" ");
     if collapsed.chars().count() > 160 {
         collapsed.chars().take(160).collect::<String>() + "…"
     } else {
         collapsed
     }
+}
+
+/// `[1]: https://…`, where the conversion from HTML lists a link's address.
+fn link_definition(line: &str) -> bool {
+    line.strip_prefix('[')
+        .and_then(|rest| rest.split_once("]:"))
+        .is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+}
+
+/// A line without the marks the conversion from HTML leaves: `[text][1]` becomes
+/// `text`, `**bold**` and `*italic*` lose their asterisks, table bars become spaces.
+fn unmarked(line: &str) -> String {
+    let chars: Vec<char> = line.chars().collect();
+    let mut out = String::with_capacity(line.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            '│' | '┃' => out.push(' '),
+            // Emphasis hugs a word on one side only; "2 * 3" and "a*b" stay.
+            '*' => {
+                let word = |c: Option<&char>| c.is_some_and(|c| c.is_alphanumeric());
+                let before = i.checked_sub(1).and_then(|j| chars.get(j));
+                let after = chars.get(i + 1);
+                let star = |c: Option<&char>| c == Some(&'*');
+                let emphasis = star(before) || star(after) || (word(before) != word(after));
+                if !emphasis {
+                    out.push(c);
+                }
+            }
+            '[' => {
+                // `[text][12]`: keep the text.
+                let close = chars[i..].iter().position(|c| *c == ']').map(|p| i + p);
+                let reference = close.and_then(|end| {
+                    let rest = &chars[end + 1..];
+                    let digits = rest
+                        .get(1..)?
+                        .iter()
+                        .take_while(|c| c.is_ascii_digit())
+                        .count();
+                    (rest.first() == Some(&'[') && digits > 0 && rest.get(1 + digits) == Some(&']'))
+                        .then_some((end, end + 1 + digits + 1))
+                });
+                if let Some((end, last)) = reference {
+                    out.push_str(&unmarked(&chars[i + 1..end].iter().collect::<String>()));
+                    i = last;
+                } else {
+                    out.push(c);
+                }
+            }
+            _ => out.push(c),
+        }
+        i += 1;
+    }
+    out
 }
 
 /// The subject without reply/forward prefixes, lowercased, for threading.
@@ -837,6 +911,28 @@ mod tests {
         assert!(parse(raw).unwrap().automated);
         let raw = b"From: GitHub <noreply@github.com>\r\nTo: me@example.org\r\nSubject: [x] PR\r\n\r\nhi\r\n";
         assert!(parse(raw).unwrap().automated);
+    }
+
+    #[test]
+    fn snippets_of_html_mail_are_plain_prose() {
+        let body = html_to_text(
+            "<hr><img src=\"https://x.example/logo.png\" alt=\"Green Grocer\">\
+             <h1>This week's baskets</h1>\
+             <p>Hello! Autumn is here: <b>pumpkins</b>, <i>chestnuts</i> and apples.</p>\
+             <table><tr><th>Basket</th><th>Price</th></tr><tr><td>Small</td><td>12</td></tr></table>\
+             <p><a href=\"https://x.example/order\">Order your basket</a></p><hr>",
+        );
+        assert_eq!(
+            snippet(&body),
+            "This week's baskets Hello! Autumn is here: pumpkins, chestnuts and apples. \
+             Basket Price Small 12 Order your basket"
+        );
+        // Plain mail keeps what its writer typed.
+        assert_eq!(
+            snippet("[URGENT] 2 * 3 = 6, see a*b\n-----\nOrder #4471 [1] is on its way"),
+            "[URGENT] 2 * 3 = 6, see a*b Order #4471 [1] is on its way"
+        );
+        assert_eq!(snippet("Thanks!\n\n> the quoted part"), "Thanks!");
     }
 
     #[test]

@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DaemonError, api } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
-import { mod } from "@/lib/platform";
+import { mod, shift } from "@/lib/platform";
 import { useAssistantName, useVoice } from "@/lib/queries";
 import { MAX_RECORDING_SECONDS, MicError, type Recording, startRecording } from "@/lib/recorder";
 
@@ -154,7 +154,7 @@ export function MicButton({ onStart, disabled }: { onStart: () => void; disabled
     return (
       <Tooltip>
         <TooltipTrigger asChild>{button}</TooltipTrigger>
-        <TooltipContent>Talk · {mod}⇧Space</TooltipContent>
+        <TooltipContent>Talk · {mod}{shift}Space</TooltipContent>
       </Tooltip>
     );
   }

@@ -194,7 +194,7 @@ export function DeleteItemDialog({ item, onClose }: { item: ScheduleItem | null;
   );
 }
 
-/** Settings › Reminders and notifications: where they reach the user, and what happened lately. */
+/** Settings › Reminders & notifications: where they reach the user, and what happened lately. */
 export function NotificationsSettings({
   onOpenConversation,
   onCalendar,
@@ -206,7 +206,7 @@ export function NotificationsSettings({
   return (
     <Page>
       <PageHeader
-        title="Reminders and notifications"
+        title="Reminders & notifications"
         subtitle="How reminders, routine results and new email reach you, and what went off lately."
       />
       <WhereTheyGo />
@@ -217,7 +217,7 @@ export function NotificationsSettings({
           <Row
             onClick={onCalendar}
             icon={
-              <IconTile className="bg-event-soft text-event">
+              <IconTile size="sm" className="bg-event-soft text-event">
                 <CalendarDays />
               </IconTile>
             }
@@ -246,6 +246,36 @@ export function NotificationsSettings({
   );
 }
 
+/** What a reminder or routine's menus offer, in order; Delete comes after, on its own. */
+function itemActions(
+  i: ScheduleItem,
+  onEdit: () => void,
+  onOpenConversation: (id: string) => void,
+): { label: string; icon: React.ReactNode; run: () => void }[] {
+  const routine = i.kind === "routine";
+  const over = finished(i);
+  const run = (fn: () => Promise<unknown>) => () => void fn().catch(fail);
+  const actions = [];
+  if (!over) actions.push({ label: "Edit…", icon: <Pencil />, run: onEdit });
+  if (routine && !over)
+    actions.push({
+      label: "Run now",
+      icon: <Play />,
+      run: run(() => api.runRoutine(i.id).then(() => toast.success(`${i.title} is running`))),
+    });
+  if (routine && i.conversation_id) {
+    const id = i.conversation_id;
+    actions.push({ label: "Show results", icon: <MessageSquare />, run: () => onOpenConversation(id) });
+  }
+  if (!over)
+    actions.push({
+      label: i.paused ? "Resume" : "Pause",
+      icon: i.paused ? <Play /> : <Pause />,
+      run: run(() => api.updateSchedule(i.id, { paused: !i.paused })),
+    });
+  return actions;
+}
+
 /**
  * Right-click on a reminder or routine (in the side list or the calendar): the same
  * choices as its "…" menu.
@@ -263,36 +293,17 @@ export function ItemMenu({
   onOpenConversation: (id: string) => void;
   children: React.ReactElement;
 }) {
-  const routine = i.kind === "routine";
-  const over = finished(i);
-  const run = (fn: () => Promise<unknown>) => () => void fn().catch(fail);
+  const actions = itemActions(i, onEdit, onOpenConversation);
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-[200px]">
-        {!over && (
-          <ContextMenuItem onSelect={onEdit}>
-            <Pencil /> Edit…
+        {actions.map((a) => (
+          <ContextMenuItem key={a.label} onSelect={a.run}>
+            {a.icon} {a.label}
           </ContextMenuItem>
-        )}
-        {routine && !over && (
-          <ContextMenuItem
-            onSelect={run(() => api.runRoutine(i.id).then(() => toast.success(`${i.title} is running`)))}
-          >
-            <Play /> Run now
-          </ContextMenuItem>
-        )}
-        {routine && i.conversation_id && (
-          <ContextMenuItem onSelect={() => onOpenConversation(i.conversation_id!)}>
-            <MessageSquare /> Show results
-          </ContextMenuItem>
-        )}
-        {!over && (
-          <ContextMenuItem onSelect={run(() => api.updateSchedule(i.id, { paused: !i.paused }))}>
-            {i.paused ? <Play /> : <Pause />} {i.paused ? "Resume" : "Pause"}
-          </ContextMenuItem>
-        )}
-        <ContextMenuSeparator />
+        ))}
+        {actions.length > 0 && <ContextMenuSeparator />}
         <ContextMenuItem variant="destructive" onSelect={onDelete}>
           <Trash2 /> Delete…
         </ContextMenuItem>
@@ -315,14 +326,22 @@ export function ItemRow({
   const routine = i.kind === "routine";
   const over = finished(i);
   const repeats = i.schedule.type !== "once";
-  let detail: string;
+  // When it's next, then how it repeats on a line of its own: the column is narrow, and
+  // the rule is wrapped rather than cut.
+  let detail: React.ReactNode;
   if (i.ended) detail = i.ended;
   else if (over) detail = i.last_at ? `Went off ${when(i.last_at).toLowerCase()}` : "Done";
   else if (i.paused) detail = i.description;
-  else if (repeats) detail = `${when(i.next_at!)} · ${i.description}`;
+  else if (repeats)
+    detail = (
+      <>
+        <span className="block text-pretty">{when(i.next_at!)}</span>
+        <span className="block text-pretty">{i.description}</span>
+      </>
+    );
   else detail = when(i.next_at!);
 
-  const run = (fn: () => Promise<unknown>) => () => void fn().catch(fail);
+  const actions = itemActions(i, onEdit, onOpenConversation);
   return (
     <ItemMenu item={i} onEdit={onEdit} onDelete={onDelete} onOpenConversation={onOpenConversation}>
       <div>
@@ -336,12 +355,13 @@ export function ItemRow({
           }
           title={
             <span className="inline-flex max-w-full items-center gap-2">
-              <span className="truncate">{i.title}</span>
+              {/* Up to two lines: the column is narrow, and the title is the point. */}
+              <span className="line-clamp-2 whitespace-normal">{i.title}</span>
               {i.paused && <Pill>Paused</Pill>}
             </span>
           }
-          detail={detail}
-          trailing={
+          detail={<span className="block whitespace-normal">{detail}</span>}
+          accessory={
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -349,35 +369,19 @@ export function ItemRow({
                   size="icon-sm"
                   aria-label={`Options for ${i.title}`}
                   className="rounded-full text-muted-foreground"
-                  onClick={(e) => e.stopPropagation()}
                 >
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-                {routine && !over && (
-                  <DropdownMenuItem
-                    onSelect={run(() =>
-                      api.runRoutine(i.id).then(() => toast.success(`${i.title} is running`)),
-                    )}
-                  >
-                    Run now
+              <DropdownMenuContent align="end" className="w-[200px]">
+                {actions.map((a) => (
+                  <DropdownMenuItem key={a.label} onSelect={a.run}>
+                    {a.icon} {a.label}
                   </DropdownMenuItem>
-                )}
-                {routine && i.conversation_id && (
-                  <DropdownMenuItem onSelect={() => onOpenConversation(i.conversation_id!)}>
-                    Show results
-                  </DropdownMenuItem>
-                )}
-                {!over && <DropdownMenuItem onSelect={onEdit}>Edit</DropdownMenuItem>}
-                {!over && (
-                  <DropdownMenuItem onSelect={run(() => api.updateSchedule(i.id, { paused: !i.paused }))}>
-                    {i.paused ? "Resume" : "Pause"}
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuSeparator />
+                ))}
+                {actions.length > 0 && <DropdownMenuSeparator />}
                 <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-                  Delete
+                  <Trash2 /> Delete…
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -440,7 +444,7 @@ function DeliveryRow({
         pending ? (
           <>
             <Button size="sm" variant="ghost" onClick={() => api.snoozeReminder(d.id, 10).catch(fail)}>
-              In 10 min
+              Snooze 10 min
             </Button>
             <Button size="sm" variant="secondary" onClick={() => api.reminderDone(d.id).catch(fail)}>
               Done
@@ -498,7 +502,7 @@ function WhereTheyGo() {
       <Grouped>
         <Row
           icon={
-            <IconTile className="bg-fill text-foreground">
+            <IconTile size="sm" className="bg-fill text-muted-foreground">
               <Monitor />
             </IconTile>
           }
@@ -516,7 +520,7 @@ function WhereTheyGo() {
         {reached.map((app) => (
           <Row
             key={app.id}
-            icon={<IntegrationIcon id={app.id} />}
+            icon={<IntegrationIcon id={app.id} size="sm" />}
             title={app.title}
             detail={app.detail}
             trailing={<Pill>On</Pill>}
@@ -525,7 +529,7 @@ function WhereTheyGo() {
         {reached.length === 0 && (
           <Row
             icon={
-              <IconTile className="bg-network-soft text-network">
+              <IconTile size="sm" className="bg-network-soft text-network">
                 <Send />
               </IconTile>
             }

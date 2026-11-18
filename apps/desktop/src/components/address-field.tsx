@@ -199,7 +199,7 @@ export function AddressField({
             role="combobox"
             aria-expanded={open && count > 0}
             aria-autocomplete="list"
-            className="h-6 min-w-[140px] flex-1 bg-transparent px-1 type-callout outline-none placeholder:text-faint"
+            className="h-6 min-w-[96px] flex-1 bg-transparent px-1 type-callout outline-none placeholder:text-faint"
           />
         </div>
       </PopoverPrimitive.Anchor>

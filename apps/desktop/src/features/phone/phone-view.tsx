@@ -185,7 +185,7 @@ function relayDetail(remote: RemoteAccess | undefined) {
   const base =
     remote?.relay.kind === "custom"
       ? "When a direct connection isn't possible, your relay passes the encrypted messages along."
-      : "When a direct connection isn't possible, a relay run by iroh's makers passes the encrypted messages along. It can't read them, but it can see that your phone and this computer are talking.";
+      : "When a direct connection isn't possible, a public relay run by number 0, the company behind the connection software Mimi uses, passes the encrypted messages along. It can't read them, but it can see that your phone and this computer are talking.";
   if (!remote?.running) return base;
   return remote.relay_connected
     ? `${base} Your phone can reach this computer from anywhere.`
@@ -382,8 +382,12 @@ function RelayDialog({ open, remote, onClose }: { open: boolean; remote?: Remote
         <div role="radiogroup" aria-label="Relay" className="flex flex-col gap-2">
           {(
             [
-              [false, "Public relay", "Run by iroh's makers (number 0). Nothing to set up."],
-              [true, "Your own relay", "A relay you run yourself (iroh-relay). Nobody else is involved."],
+              [
+                false,
+                "Public relay",
+                "Run by number 0, the company behind the iroh software Mimi uses. Nothing to set up.",
+              ],
+              [true, "Your own relay", "A relay you run yourself. Nobody else is involved."],
             ] as const
           ).map(([value, title, detail]) => (
             <button
@@ -414,6 +418,7 @@ function RelayDialog({ open, remote, onClose }: { open: boolean; remote?: Remote
               autoComplete="off"
               spellCheck={false}
             />
+            <p className="type-footnote text-faint">The web address of a server running iroh-relay.</p>
           </div>
         )}
         {repair && (

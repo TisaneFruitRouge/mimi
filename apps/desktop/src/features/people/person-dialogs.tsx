@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Copy, Loader2, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Copy, Loader2, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { cn } from "cn";
 import { toast } from "sonner";
 
@@ -96,7 +96,9 @@ export function HandleRow({ person, handle: h }: { person: Person; handle: Handl
     <div className="flex min-h-[52px] items-center gap-3 px-4 py-2">
       <ChannelIcon channel={h.channel} className="size-4" />
       <div className="min-w-0 flex-1">
-        <div className="truncate type-callout select-text">{h.value}</div>
+        <div className="[overflow-wrap:anywhere] type-callout select-text" title={h.value}>
+          {h.value}
+        </div>
         <div className="truncate type-footnote text-muted-foreground">
           {h.label ? labelText(h.label) : channelInfo[h.channel].label}
           {h.label && ` · ${channelInfo[h.channel].label}`} · {own ? "added by you" : `from ${h.source_name}`}
@@ -144,12 +146,21 @@ export function HandleForm({
   onCancel,
   initial,
   submitLabel = "Add",
+  quiet,
+  autoFocus = true,
+  onPending,
 }: {
+  /** Inside a larger form with its own main button: this one steps back. */
+  quiet?: boolean;
   onSubmit: (h: NewHandle) => Promise<void>;
   onCancel?: () => void;
   /** Editing an existing one: its current values. */
   initial?: { channel: Channel; value: string; label: string | null };
   submitLabel?: string;
+  /** Off inside a larger form, where the first field is another one. */
+  autoFocus?: boolean;
+  /** What is typed but not added yet (or null), for a larger form that saves it too. */
+  onPending?: (h: NewHandle | null) => void;
 }) {
   const [channel, setChannel] = useState<Channel>(initial?.channel ?? "phone");
   const [value, setValue] = useState(initial?.value ?? "");
@@ -159,6 +170,11 @@ export function HandleForm({
   const [custom, setCustom] = useState(!!initial?.label && !choices.includes(initial.label));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const pending = useRef(onPending);
+  pending.current = onPending;
+  useEffect(() => {
+    pending.current?.(value.trim() ? { channel, value, label: label.trim() || null } : null);
+  }, [channel, value, label]);
 
   const submit = async () => {
     setBusy(true);
@@ -188,6 +204,14 @@ export function HandleForm({
         e.preventDefault();
         submit();
       }}
+      onKeyDown={(e) => {
+        // Escape leaves the form, unless it was closing the open list of channels
+        // (drawn outside the form) or there's nothing to go back to.
+        if (e.key === "Escape" && onCancel && e.currentTarget.contains(e.target as Node)) {
+          e.stopPropagation();
+          onCancel();
+        }
+      }}
     >
       <div className="flex gap-2">
         <Select
@@ -214,7 +238,7 @@ export function HandleForm({
           onChange={(e) => setValue(e.target.value)}
           placeholder={placeholders[channel]}
           aria-label="Number, address or username"
-          autoFocus
+          autoFocus={autoFocus}
         />
       </div>
       <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Label">
@@ -271,8 +295,8 @@ export function HandleForm({
             Cancel
           </Button>
         )}
-        <Button type="submit" disabled={busy || !value.trim()}>
-          {busy && <Loader2 className="animate-spin" />} {submitLabel}
+        <Button type="submit" variant={quiet ? "secondary" : "default"} size={quiet ? "sm" : "default"} disabled={busy || !value.trim()}>
+          {busy ? <Loader2 className="animate-spin" /> : quiet ? <Plus /> : null} {submitLabel}
         </Button>
       </div>
       {error && <p className="type-subhead text-destructive">{error}</p>}
@@ -292,6 +316,9 @@ export function AddPersonDialog({
   const [name, setName] = useState("");
   const [nickname, setNickname] = useState("");
   const [handles, setHandles] = useState<NewHandle[]>([]);
+  // A number or address typed but not yet put in the list with "Add": it's saved too,
+  // rather than silently dropped.
+  const [typed, setTyped] = useState<NewHandle | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -301,6 +328,7 @@ export function AddPersonDialog({
       setName("");
       setNickname("");
       setHandles([]);
+      setTyped(null);
       setError(null);
     }
   };
@@ -309,7 +337,11 @@ export function AddPersonDialog({
     setBusy(true);
     setError(null);
     try {
-      const person = await api.addPerson({ name, nickname: nickname || null, handles });
+      const person = await api.addPerson({
+        name,
+        nickname: nickname || null,
+        handles: typed ? [...handles, typed] : handles,
+      });
       close(false);
       onAdded(person.id);
     } catch (e) {
@@ -321,15 +353,16 @@ export function AddPersonDialog({
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="gap-6 bg-canvas sm:max-w-[480px]">
+      <DialogContent className="gap-5 sm:max-w-[480px]">
         <DialogHeader>
-          <DialogTitle className="type-title">Add someone</DialogTitle>
+          <DialogTitle>Add someone</DialogTitle>
           <DialogDescription>Kept on this computer. Your assistant can then mention and reach them.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="new-person-name">Name</Label>
-            <Input id="new-person-name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            {/* The dialog focuses its first field itself. */}
+            <Input id="new-person-name" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="new-person-nickname">Nickname</Label>
@@ -362,10 +395,21 @@ export function AddPersonDialog({
               ))}
             </div>
           )}
-          <HandleForm onSubmit={async (h) => setHandles([...handles, h])} />
+          <span className="-mb-1.5 type-callout font-medium">How to reach them</span>
+          <HandleForm
+            autoFocus={false}
+            // Not "Add": that's what the dialog's own button does, to the person.
+            submitLabel="Add another"
+            quiet
+            onPending={setTyped}
+            onSubmit={async (h) => setHandles([...handles, h])}
+          />
           {error && <p className="type-subhead text-destructive">{error}</p>}
         </div>
         <DialogFooter>
+          <Button variant="ghost" onClick={() => close(false)}>
+            Cancel
+          </Button>
           <Button onClick={add} disabled={busy || !name.trim()}>
             {busy && <Loader2 className="animate-spin" />} Add {name.trim() || "person"}
           </Button>

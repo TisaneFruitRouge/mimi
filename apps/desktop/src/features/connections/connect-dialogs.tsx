@@ -416,14 +416,17 @@ function CalDav({ onDone }: { onDone: () => void }) {
             )}
           </p>
         </div>
+        <Note>Your password is stored encrypted on this computer and only ever sent to {service.name === "Other" ? "your calendar server" : service.name}.</Note>
         {error && <p className="type-subhead text-destructive">{error}</p>}
         <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onDone}>
+            Cancel
+          </Button>
           <Button type="submit" disabled={busy || !serverUrl.trim() || !username.trim() || !password}>
             {busy && <Loader2 className="animate-spin" />} Connect
           </Button>
         </DialogFooter>
       </form>
-      <Note>Your password is stored encrypted on this computer and only ever sent to {service.name === "Other" ? "your calendar server" : service.name}.</Note>
     </>
   );
 }
@@ -1163,18 +1166,21 @@ function EmailAccount({ onDone }: { onDone: () => void }) {
             )}
           </>
         )}
+        <Note>
+          Your password is stored encrypted on this computer and only sent to your mail service. The
+          last 90 days of mail are copied here, so your assistant can search and sort it without
+          sending it anywhere else.
+        </Note>
         {error && <p className="type-subhead text-destructive">{error}</p>}
         <DialogFooter>
+          <Button type="button" variant="ghost" onClick={onDone}>
+            Cancel
+          </Button>
           <Button type="submit" disabled={busy || !ready}>
             {busy && <Loader2 className="animate-spin" />} {busy ? "Checking…" : "Connect"}
           </Button>
         </DialogFooter>
       </form>
-      <Note>
-        Your password is stored encrypted on this computer and only sent to your mail service. The
-        last 90 days of mail are copied here, so your assistant can search and sort it without
-        sending it anywhere else.
-      </Note>
     </>
   );
 }

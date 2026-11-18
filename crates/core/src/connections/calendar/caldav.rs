@@ -165,6 +165,11 @@ impl CalDav {
         from: DateTime<Utc>,
         to: DateTime<Utc>,
     ) -> Result<Vec<DavObject>, DavError> {
+        // Asked a day wider on each side: servers compare all-day events and times
+        // written without a time zone as if they were UTC, so an exact range misses
+        // them away from UTC. Callers keep only what's really in their range.
+        let from = from - chrono::Duration::days(1);
+        let to = to + chrono::Duration::days(1);
         let body = format!(
             r#"<?xml version="1.0" encoding="utf-8"?>
 <C:calendar-query xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
