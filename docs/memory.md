@@ -142,7 +142,8 @@ Knowledge about people lives in `people/<name>.md`. `link.rs` links a note to so
 the people directory (`subject` = their id) when it's clear who:
 
 - the file name or title matches their full name or nickname, or
-- only one person has that first name, or
+- only one person has that first name (a title is skipped: "Dr. Nguyen" goes by
+  "Nguyen"), or
 - the user @-mentioned them in the conversation the note was learned from (which
   settles two Léas), or
 - the note spells out the full name.

@@ -52,6 +52,25 @@ export function initials(name: string) {
   return letters.map((w) => [...w][0]?.toUpperCase() ?? "").join("") || "?";
 }
 
+/** Titles people are saved with ("Dr. Nguyen", "Mme Dupont"): not what to call them. */
+const HONORIFICS = new Set(
+  "dr doctor docteur mr mrs ms mx miss prof professor pr m mme mlle me sir dame madame monsieur herr frau".split(" "),
+);
+
+/**
+ * What to call someone in a sentence ("Ask Mimi about Sam"): their nickname, else their
+ * first name, or the whole name when it starts with a title ("Dr. Nguyen").
+ */
+export function shortName(p: { name: string; nickname?: string | null }) {
+  const nickname = p.nickname?.trim();
+  if (nickname) return nickname;
+  const words = p.name.trim().split(/\s+/).filter(Boolean);
+  const isTitle = (w: string) => HONORIFICS.has(w.replace(/\.$/, "").toLowerCase());
+  // "Dr. Nguyen" stays whole: "Nguyen" alone is not what anyone calls them.
+  if (words.length === 0 || isTitle(words[0])) return p.name.trim();
+  return words[0];
+}
+
 /** Initials in a colour that stays the same for the same person. */
 export function PersonAvatar({ id, name, size = "md" }: { id: string; name: string; size?: "sm" | "md" | "lg" }) {
   return (

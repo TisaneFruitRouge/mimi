@@ -1,3 +1,5 @@
+import { DATE_LOCALE } from "@/lib/dates";
+import { useEffect, useState } from "react";
 import {
   AudioLines,
   Bell,
@@ -45,6 +47,10 @@ export function ConversationPalette({
   onSection: (s: Section) => void;
 }) {
   const conversations = useConversations().data ?? [];
+  const [query, setQuery] = useState("");
+  useEffect(() => {
+    if (!open) setQuery("");
+  }, [open]);
   const run = (fn: () => void) => () => {
     onOpenChange(false);
     fn();
@@ -57,16 +63,17 @@ export function ConversationPalette({
       description="Find a conversation or jump somewhere"
       showCloseButton={false}
       className="top-[18%] translate-y-0 gap-0 rounded-[20px] sm:max-w-[600px]"
+      filter={matches}
     >
-      <CommandInput placeholder="Search conversations" />
+      <CommandInput placeholder="Search, or jump to a page" value={query} onValueChange={setQuery} />
       <CommandList className="max-h-[440px]">
         <CommandEmpty>No conversations found.</CommandEmpty>
         {conversations.length > 0 && (
-          <CommandGroup heading="Recent">
+          <CommandGroup heading={query.trim() ? "Conversations" : "Recent"}>
             {conversations.map((c) => (
               <CommandItem
                 key={c.id}
-                value={`${c.title} ${c.id}`}
+                value={`${c.title}\n${c.id}`}
                 onSelect={run(() => onOpenConversation(c.id))}
               >
                 <MessageSquare />
@@ -77,71 +84,93 @@ export function ConversationPalette({
           </CommandGroup>
         )}
         <CommandGroup heading="Go to">
-          <CommandItem onSelect={run(onNewConversation)}>
+          <CommandItem value="New chat" onSelect={run(onNewConversation)}>
             <SquarePen /> New chat
             <CommandShortcut>{mod}N</CommandShortcut>
           </CommandItem>
-          <CommandItem keywords={["events", "agenda", "week"]} onSelect={run(() => onSection("calendar"))}>
+          <CommandItem value="Calendar" keywords={["events", "agenda", "week"]} onSelect={run(() => onSection("calendar"))}>
             <CalendarDays /> Calendar
             <CommandShortcut>{mod}2</CommandShortcut>
           </CommandItem>
-          <CommandItem keywords={["email", "inbox"]} onSelect={run(() => onSection("mail"))}>
+          <CommandItem value="Mail" keywords={["email", "inbox"]} onSelect={run(() => onSection("mail"))}>
             <Mail /> Mail
             <CommandShortcut>{mod}3</CommandShortcut>
           </CommandItem>
-          <CommandItem keywords={["contacts"]} onSelect={run(() => onSection("people"))}>
+          <CommandItem value="People" keywords={["contacts"]} onSelect={run(() => onSection("people"))}>
             <Users /> People
             <CommandShortcut>{mod}4</CommandShortcut>
           </CommandItem>
-          <CommandItem keywords={["routines", "alarm", "schedule"]} onSelect={run(() => onSection("calendar"))}>
+          <CommandItem value="Reminders and routines" keywords={["routines", "alarm", "schedule"]} onSelect={run(() => onSection("calendar"))}>
             <Bell /> Reminders and routines
           </CommandItem>
         </CommandGroup>
         <CommandGroup heading="Settings">
-          <CommandItem keywords={["shortcuts", "background", "welcome", "updates", "new version"]} onSelect={run(() => onSection("general"))}>
+          <CommandItem value="General" keywords={["shortcuts", "background", "welcome", "updates", "new version"]} onSelect={run(() => onSection("general"))}>
             <Settings /> General
             <CommandShortcut>{mod},</CommandShortcut>
           </CommandItem>
-          <CommandItem
+          <CommandItem value="Personality"
             keywords={["name", "instructions", "custom", "tone", "voice", "style", "soul", "language"]}
             onSelect={run(() => onSection("personality"))}
           >
             <Smile /> Personality
           </CommandItem>
-          <CommandItem keywords={["telegram", "signal", "matrix", "element", "google", "icloud", "apps"]} onSelect={run(() => onSection("connections"))}>
+          <CommandItem value="Connections" keywords={["telegram", "signal", "matrix", "element", "google", "icloud", "apps"]} onSelect={run(() => onSection("connections"))}>
             <Blocks /> Connections
           </CommandItem>
-          <CommandItem onSelect={run(() => onSection("models"))}>
+          <CommandItem value="Email"
+            keywords={["mail", "sorting", "signature", "undo send", "jev"]}
+            onSelect={run(() => onSection("email"))}
+          >
+            <Mail /> Email
+          </CommandItem>
+          <CommandItem value="Models" onSelect={run(() => onSection("models"))}>
             <Sparkles /> Models
           </CommandItem>
-          <CommandItem
+          <CommandItem value="Voice"
             keywords={["talk", "microphone", "dictation", "speak", "read aloud", "voice messages", "listen"]}
             onSelect={run(() => onSection("voice"))}
           >
             <AudioLines /> Voice
           </CommandItem>
-          <CommandItem onSelect={run(() => onSection("memory"))}>
+          <CommandItem value="Memory" onSelect={run(() => onSection("memory"))}>
             <BookOpen /> Memory
           </CommandItem>
-          <CommandItem keywords={["alerts", "telegram", "signal", "matrix"]} onSelect={run(() => onSection("notifications"))}>
-            <BellRing /> Reminders and notifications
+          <CommandItem value="Reminders & notifications" keywords={["alerts", "telegram", "signal", "matrix"]} onSelect={run(() => onSection("notifications"))}>
+            <BellRing /> Reminders &amp; notifications
           </CommandItem>
-          <CommandItem
+          <CommandItem value="Permissions"
             keywords={["approval", "approve", "automatic", "authorization", "send"]}
             onSelect={run(() => onSection("permissions"))}
           >
             <Hand /> Permissions
           </CommandItem>
-          <CommandItem onSelect={run(() => onSection("privacy"))}>
+          <CommandItem value="Privacy" onSelect={run(() => onSection("privacy"))}>
             <Lock /> Privacy
           </CommandItem>
-          <CommandItem keywords={["iphone", "mobile", "pair", "qr", "relay"]} onSelect={run(() => onSection("phone"))}>
+          <CommandItem value="Phone" keywords={["iphone", "mobile", "pair", "qr", "relay"]} onSelect={run(() => onSection("phone"))}>
             <Smartphone /> Phone
           </CommandItem>
         </CommandGroup>
       </CommandList>
     </CommandDialog>
   );
+}
+
+/**
+ * Whether an entry answers what was typed, the plain way: every typed word is part of
+ * the entry's name, or starts one of its other words ("inbox" finds Mail). Not letters
+ * in order anywhere, which made "lis" find Personality and Permissions. Names rank first.
+ */
+function matches(value: string, search: string, keywords?: string[]) {
+  // A conversation's value is its title, then its id on a second line to tell it apart.
+  const name = value.split("\n")[0].toLowerCase();
+  const others = (keywords ?? []).flatMap((k) => k.toLowerCase().split(/\s+/));
+  // A hidden keyword counts only from four letters typed: shorter, the match would look
+  // random ("lis" finding Voice through "listen").
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.every((w) => name.includes(w))) return 1;
+  return words.every((w) => name.includes(w) || others.some((o) => o === w || (w.length >= 4 && o.startsWith(w)))) ? 0.5 : 0;
 }
 
 function relativeTime(ms: number) {
@@ -153,6 +182,6 @@ function relativeTime(ms: number) {
   if (h < 24) return h === 1 ? "An hour ago" : `${h} hours ago`;
   const d = Math.round(h / 24);
   if (d === 1) return "Yesterday";
-  if (d < 7) return new Date(ms).toLocaleDateString(undefined, { weekday: "long" });
-  return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (d < 7) return new Date(ms).toLocaleDateString(DATE_LOCALE, { weekday: "long" });
+  return new Date(ms).toLocaleDateString(DATE_LOCALE, { month: "short", day: "numeric" });
 }

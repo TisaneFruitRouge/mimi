@@ -25,7 +25,8 @@ import {
 import { cn } from "cn";
 import { toast } from "sonner";
 
-import { LocalityBadge } from "@/components/locality-badge";
+import { LocalityBadge, LocalityIcon, localityStyles } from "@/components/locality-badge";
+import { localityExplanation } from "@/lib/format";
 import { Grouped, IconTile, Page, PageHeader, Row, Section } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,7 @@ import { ConnectionsView } from "@/features/connections/connections-view";
 import { MemoryView } from "@/features/memory/memory-view";
 import { ModelsView } from "@/features/models/models-view";
 import { UndoSendSetting } from "@/features/mail/send-later";
+import { Keys } from "@/features/mail/shortcuts";
 import { SignatureSettings } from "@/features/mail/signature-settings";
 import { PermissionsView } from "@/features/permissions/permissions-view";
 import { PersonalityView } from "@/features/personality/personality-view";
@@ -53,7 +55,7 @@ import { UpdatesGroup } from "@/features/shell/updates";
 import { VoiceView } from "@/features/voice/voice-view";
 import type { Section as Place, SettingsPage } from "@/features/shell/top-bar";
 import { api, keys } from "@/lib/api";
-import { mod } from "@/lib/platform";
+import { mod, shift } from "@/lib/platform";
 import { useAssistantName, useConnections, useProviders, useRemote, useSettings } from "@/lib/queries";
 import {
   type BackgroundStatus,
@@ -74,6 +76,7 @@ export const settingsPages: {
   { id: "general", label: "General", icon: Settings, tone: "bg-[#8e8e93] text-white" },
   { id: "personality", label: "Personality", icon: Smile, tone: "bg-[#ff2d55] text-white" },
   { id: "connections", label: "Connections", icon: Blocks, tone: "bg-[#0a84ff] text-white" },
+  { id: "email", label: "Email", icon: Mail, tone: "bg-[#6146ad] text-white" },
   { id: "models", label: "Models", icon: Sparkles, tone: "bg-lime text-lime-ink" },
   { id: "voice", label: "Voice", icon: AudioLines, tone: "bg-[#5e5ce6] text-white" },
   { id: "memory", label: "Memory", icon: BookOpen, tone: "bg-[#bf5af2] text-white" },
@@ -83,13 +86,18 @@ export const settingsPages: {
   { id: "phone", label: "Phone", icon: Smartphone, tone: "bg-[#30d158] text-white" },
 ];
 
-const shortcuts = [
-  ["New chat", `${mod}N`],
-  ["Search conversations", `${mod}K`],
-  ["Chat, Calendar, Mail, People", `${mod}1 – 4`],
-  ["Settings", `${mod},`],
-  ["Calendar: previous or next week", "← →"],
-  ["Calendar: today", "T"],
+const MOD = mod.trim();
+/** Each shortcut and its keys, drawn as keycaps like Mail's own list. */
+const shortcuts: [string, string[][]][] = [
+  // A browser keeps this one for its own new window.
+  ...(isTauri ? ([["New chat", [[MOD, "N"]]]] as [string, string[][]][]) : []),
+  ["Search conversations, or jump anywhere", [[MOD, "K"]]],
+  ["Chat, Calendar, Mail, People", [[MOD, "1 – 4"]]],
+  ["Settings", [[MOD, ","]]],
+  ["Chat: talk instead of typing", [[MOD, shift.trim(), "Space"]]],
+  ["Calendar: previous or next week", [["←"], ["→"]]],
+  ["Calendar: today", [["T"]]],
+  ["Mail: show all of Mail's shortcuts", [["?"]]],
 ];
 
 /**
@@ -157,13 +165,14 @@ export function SettingsView({
             {page === "general" && <GeneralSettings onSection={onSection} />}
             {page === "personality" && <PersonalityView />}
             {page === "connections" && <ConnectionsView onPeople={() => onSection("people")} />}
+            {page === "email" && <EmailSettings onSection={onSection} />}
             {page === "models" && <ModelsView onChat={() => onSection("chat")} />}
             {page === "voice" && <VoiceView />}
             {page === "memory" && <MemoryView />}
             {page === "notifications" && (
               <NotificationsSettings onOpenConversation={onOpenConversation} onCalendar={() => onSection("calendar")} />
             )}
-            {page === "permissions" && <PermissionsView />}
+            {page === "permissions" && <PermissionsView onConnections={() => onSection("connections")} />}
             {page === "privacy" && <PrivacySettings onSection={onSection} />}
             {page === "phone" && <PhoneView />}
           </motion.div>
@@ -176,7 +185,6 @@ export function SettingsView({
 function GeneralSettings({ onSection }: { onSection: (s: Place) => void }) {
   const settings = useSettings().data;
   const assistant = useAssistantName();
-  const email = (useConnections().data ?? []).some((c) => c.integration === "email");
 
   return (
     <Page>
@@ -185,7 +193,7 @@ function GeneralSettings({ onSection }: { onSection: (s: Place) => void }) {
         <Grouped>
           <Row
             icon={
-              <IconTile size="sm" className="bg-[#ff2d55] text-white">
+              <IconTile size="sm" className="bg-[rgb(255_45_85/0.12)] text-[#e0264b]">
                 <Smile />
               </IconTile>
             }
@@ -215,18 +223,14 @@ function GeneralSettings({ onSection }: { onSection: (s: Place) => void }) {
 
       {isTauri && <BackgroundGroup />}
 
-      {email && <UndoSendSetting />}
-
-      {email && <SignatureSettings />}
-
       <UpdatesGroup />
 
       <Section title="Keyboard shortcuts">
         <Grouped>
           {shortcuts.map(([label, keys]) => (
-            <div key={label} className="flex h-11 items-center justify-between px-4 type-callout">
+            <div key={label} className="flex min-h-11 items-center justify-between gap-4 px-4 py-1.5 type-callout">
               <span>{label}</span>
-              <kbd className="font-sans type-subhead text-muted-foreground">{keys}</kbd>
+              <Keys keys={keys} />
             </div>
           ))}
         </Grouped>
@@ -294,7 +298,7 @@ function PrivacySettings({ onSection }: { onSection: (s: Place) => void }) {
           <Row
             onClick={() => onSection("memory")}
             icon={
-              <IconTile size="sm" className="bg-[#bf5af2] text-white">
+              <IconTile size="sm" className="bg-[rgb(191_90_242/0.14)] text-[#a23fd6]">
                 <BookOpen />
               </IconTile>
             }
@@ -309,20 +313,31 @@ function PrivacySettings({ onSection }: { onSection: (s: Place) => void }) {
         <Section
           title="Where your messages go"
           action={
-            <Button variant="ghost" size="sm" onClick={() => onSection("models")}>
+            <Button variant="ghost" size="sm" className="-mr-2 -mb-[7px] text-muted-foreground" onClick={() => onSection("models")}>
               Change model
             </Button>
           }
         >
           <Grouped>
             {providers.map((p) => (
-              <Row key={p.id} title={p.name} trailing={<LocalityBadge locality={p.locality} />} className="min-h-[52px]" />
+              <Row
+                key={p.id}
+                icon={
+                  <IconTile size="sm" className={localityStyles[p.locality]}>
+                    <LocalityIcon locality={p.locality} />
+                  </IconTile>
+                }
+                title={p.name}
+                detail={localityExplanation[p.locality]}
+                className="[&_.truncate]:whitespace-normal"
+                trailing={<LocalityBadge locality={p.locality} />}
+              />
             ))}
           </Grouped>
         </Section>
       )}
 
-      {email && <MailSortingGroup />}
+      {email && <MailSortingSummary onOpen={() => onSection("email")} />}
 
       {phones > 0 && (
         <Section title="Phone">
@@ -406,6 +421,109 @@ function PrivacySettings({ onSection }: { onSection: (s: Place) => void }) {
   );
 }
 
+/** Settings › Email: sorting, undo send, the signature, and the way to new-mail notifications. */
+function EmailSettings({ onSection }: { onSection: (s: Place) => void }) {
+  const connections = useConnections();
+  const settings = useSettings().data;
+  const email = (connections.data ?? []).some((c) => c.integration === "email");
+  const notify = settings?.mail_notifications?.notify ?? "important";
+  return (
+    <Page>
+      <PageHeader title="Email" subtitle="How new mail is sorted, and what happens when you send." />
+      {connections.data && !email && (
+        <Grouped>
+          <Row
+            icon={
+              <IconTile size="sm" className="bg-fill text-muted-foreground">
+                <Mail />
+              </IconTile>
+            }
+            title="No email account connected"
+            detail="Connect your mailbox first. These settings appear once it's connected."
+            className="[&_.truncate]:whitespace-normal"
+            trailing={
+              <Button size="sm" onClick={() => onSection("connections")}>
+                Open Connections
+              </Button>
+            }
+          />
+        </Grouped>
+      )}
+      {email && (
+        <>
+          <MailSortingGroup />
+          <UndoSendSetting />
+          <SignatureSettings />
+          <Section title="Notifications">
+            <Grouped>
+              <Row
+                onClick={() => onSection("notifications")}
+                icon={
+                  <IconTile size="sm" className="bg-[rgb(255_59_48/0.12)] text-destructive">
+                    <BellRing />
+                  </IconTile>
+                }
+                title="New email notifications"
+                detail={
+                  {
+                    off: "Off. Change it in Reminders & notifications.",
+                    important: "For important email. Change it in Reminders & notifications.",
+                    all: "For every new email. Change it in Reminders & notifications.",
+                  }[notify]
+                }
+                className="[&_.truncate]:whitespace-normal"
+                trailing={<ChevronRight className="size-4 text-faint" />}
+              />
+            </Grouped>
+          </Section>
+        </>
+      )}
+    </Page>
+  );
+}
+
+/** Privacy keeps saying who sorts new mail, and where that runs; the choice is in Email. */
+function MailSortingSummary({ onOpen }: { onOpen: () => void }) {
+  const overview = useQuery({ queryKey: keys.mailOverview(), queryFn: () => api.mailOverview() }).data;
+  if (!overview) return null;
+  const jev = overview.sorter === "jev";
+  return (
+    <Section title="Email">
+      <Grouped>
+        <Row
+          onClick={onOpen}
+          icon={
+            <IconTile size="sm" className="bg-[#efe9fb] text-[#6146ad]">
+              <Mail />
+            </IconTile>
+          }
+          title={
+            !overview.sorting
+              ? "New mail isn't sorted"
+              : jev
+                ? "New mail is sorted by Jev"
+                : "New mail is sorted by your model"
+          }
+          detail={
+            !overview.sorting
+              ? "Nothing reads your new mail in the background."
+              : jev
+                ? "The sender, subject and text of new mail are sent to TypeSafe, a cloud service."
+                : "The model your assistant uses reads each new email to file it."
+          }
+          className="[&_.truncate]:whitespace-normal"
+          trailing={
+            <>
+              {overview.sorting && overview.sorter_locality && <LocalityBadge locality={overview.sorter_locality} />}
+              <ChevronRight className="size-4 text-faint" />
+            </>
+          }
+        />
+      </Grouped>
+    </Section>
+  );
+}
+
 /**
  * Whether new mail is sorted in the background, and by what: the user's own model (the
  * default), or Jev, a cloud decision model, with their TypeSafe key.
@@ -435,7 +553,7 @@ function MailSortingGroup() {
       .then(() => toast.success("TypeSafe key removed. Your model sorts your mail again."))
       .catch((e) => toast.error((e as Error).message));
   return (
-    <Section title="Email">
+    <Section title="Sorting">
       <Grouped>
         <Row
           icon={
@@ -481,7 +599,7 @@ function MailSortingGroup() {
                       aria-checked={sorter === s}
                       onClick={() => choose(s)}
                       className={cn(
-                        "h-7 rounded-[7px] px-3 text-[13px] font-medium whitespace-nowrap transition-colors",
+                        "h-[26px] rounded-[7px] px-3 type-subhead font-medium whitespace-nowrap transition-colors",
                         sorter === s
                           ? "bg-background text-foreground shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_3px_rgb(0_0_0/0.12)]"
                           : "text-muted-foreground hover:text-foreground",

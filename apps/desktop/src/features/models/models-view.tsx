@@ -50,7 +50,7 @@ import { ModelPickerDialog, costLabel } from "@/features/models/model-list";
 import { AddSourceDialog, EditSourceDialog } from "@/features/models/source-dialogs";
 import { SourceMark, presetOf } from "@/features/models/source-mark";
 import { api, keys } from "@/lib/api";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, localityExplanation } from "@/lib/format";
 import {
   type ModelOption,
   sameModel,
@@ -235,7 +235,7 @@ function ActiveModelCard({ onChange, onChat }: { onChange: () => void; onChat?: 
           <span className="type-footnote font-medium text-muted-foreground">Your assistant uses</span>
           <span className="text-[28px] leading-[34px] font-semibold tracking-[-0.026em]">{active.name}</span>
           <span className="type-callout text-muted-foreground">
-            {active.description ?? "Your assistant's current model."}
+            {active.description ?? `From ${active.provider.name}. ${localityExplanation[active.provider.locality]}`}
           </span>
         </div>
       ) : (
@@ -284,14 +284,17 @@ function ComputerCard() {
         <p className="type-headline">{tierLine[rec.tier]}</p>
       </div>
       <div className="flex flex-col gap-2">
-        <div className="h-1.5 overflow-hidden rounded-full bg-fill">
-          <motion.div
-            className="h-full rounded-full bg-lime"
-            initial={{ width: 0 }}
-            animate={{ width: `${usedPct}%` }}
-            transition={{ type: "spring", stiffness: 120, damping: 24, delay: 0.1 }}
-          />
-        </div>
+        {/* An empty bar reads as broken: it shows only once a model takes some of the room. */}
+        {activeSize ? (
+          <div className="h-1.5 overflow-hidden rounded-full bg-fill">
+            <motion.div
+              className="h-full rounded-full bg-lime"
+              initial={{ width: 0 }}
+              animate={{ width: `${usedPct}%` }}
+              transition={{ type: "spring", stiffness: 120, damping: 24, delay: 0.1 }}
+            />
+          </div>
+        ) : null}
         <div className="type-footnote text-muted-foreground">
           {activeSize
             ? `Your model uses about ${Math.round(usedPct)}% of the room available.`
@@ -701,7 +704,7 @@ function Sources({ onAdd }: { onAdd: () => void }) {
     <Section
       title="Model sources"
       action={
-        <Button variant="ghost" size="sm" onClick={onAdd} className="-mr-2 text-muted-foreground">
+        <Button variant="ghost" size="sm" onClick={onAdd} className="-mr-2 -mb-[7px] text-muted-foreground">
           <Plus /> Add
         </Button>
       }

@@ -163,7 +163,7 @@ function Shell() {
   };
 
   // Each view starts at the top: the bar starts clear.
-  useEffect(() => scrollEdge.set(false), [scrollEdge, section, conversationId]);
+  useEffect(() => scrollEdge.reset(), [scrollEdge, section, conversationId]);
 
   // Keep the latest navigation in a ref so the key handler is registered once.
   const actions = useRef({ setSection, setConversationId, openSettings });

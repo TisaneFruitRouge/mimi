@@ -1,3 +1,4 @@
+import { DATE_LOCALE } from "@/lib/dates";
 import type { CalendarEvent } from "@/bindings/CalendarEvent";
 import { clock } from "@/features/reminders/time";
 
@@ -23,13 +24,13 @@ export function startOfWeek(ms: number) {
 
 export const sameDay = (a: number, b: number) => startOfDay(a) === startOfDay(b);
 
-/** "October 2026", or "Sep – Oct 2026" for a week across two months. */
-export function monthTitle(weekStart: number) {
-  const a = new Date(weekStart);
-  const b = new Date(addDays(weekStart, 6));
-  if (a.getMonth() === b.getMonth())
-    return a.toLocaleDateString([], { month: "long", year: "numeric" });
-  const short = (d: Date) => d.toLocaleDateString([], { month: "short" });
+/** "October 2026", or "Sep – Oct 2026" for days (first to last) across two months. */
+export function monthTitle(first: number, last: number) {
+  const a = new Date(first);
+  const b = new Date(last);
+  if (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear())
+    return a.toLocaleDateString(DATE_LOCALE, { month: "long", year: "numeric" });
+  const short = (d: Date) => d.toLocaleDateString(DATE_LOCALE, { month: "short" });
   return a.getFullYear() === b.getFullYear()
     ? `${short(a)} – ${short(b)} ${b.getFullYear()}`
     : `${short(a)} ${a.getFullYear()} – ${short(b)} ${b.getFullYear()}`;
@@ -41,7 +42,7 @@ export function dayTitle(ms: number) {
   if (days === 0) return "Today";
   if (days === 1) return "Tomorrow";
   if (days === -1) return "Yesterday";
-  return new Date(ms).toLocaleDateString([], {
+  return new Date(ms).toLocaleDateString(DATE_LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -56,7 +57,7 @@ export function timeRange(e: CalendarEvent) {
     return days > 1 ? `All day, ${days} days` : "All day";
   }
   if (sameDay(e.start, e.end - 1)) return `${clock(e.start)} – ${clock(e.end)}`;
-  const day = (ms: number) => new Date(ms).toLocaleDateString([], { weekday: "short" });
+  const day = (ms: number) => new Date(ms).toLocaleDateString(DATE_LOCALE, { weekday: "short" });
   return `${day(e.start)} ${clock(e.start)} – ${day(e.end)} ${clock(e.end)}`;
 }
 

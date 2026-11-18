@@ -145,7 +145,7 @@ const GROUPS: { title: string; items: { label: string; keys: string[][] }[] }[] 
     title: "Writing",
     items: [
       { label: "Reply", keys: [["R"]] },
-      { label: "Reply to everyone", keys: [["A"]] },
+      { label: "Reply all", keys: [["A"]] },
       { label: "Forward", keys: [["F"]] },
       { label: "New message", keys: [["C"], ["N"]] },
     ],
@@ -170,7 +170,8 @@ const GROUPS: { title: string; items: { label: string; keys: string[][] }[] }[] 
   },
 ];
 
-function Keys({ keys }: { keys: string[][] }) {
+/** Keys drawn as keycaps; several combinations read "A or B". Also used by Settings › General. */
+export function Keys({ keys }: { keys: string[][] }) {
   return (
     <span className="flex shrink-0 items-center gap-1.5">
       {keys.map((combo, i) => (

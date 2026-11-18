@@ -74,7 +74,7 @@ export function Onboarding() {
     <div className="flex h-screen flex-col overflow-y-auto">
       <header
         data-tauri-drag-region
-        className={cn("flex h-[60px] shrink-0 items-center justify-between px-5", macOverlayTitleBar && "pl-[84px]")}
+        className={cn("flex h-[60px] shrink-0 items-center justify-between px-4", macOverlayTitleBar && "pl-[84px]")}
       >
         <div className="flex items-center gap-2">
           <LogoMark />
@@ -94,7 +94,7 @@ export function Onboarding() {
           </div>
         )}
       </header>
-      <main className="flex flex-1 justify-center px-6 pt-4 pb-16">
+      <main className="flex flex-1 justify-center px-6 pt-4 pb-12">
         <div className="w-full max-w-[640px]">
           <AnimatePresence mode="wait" initial={false} custom={direction}>
             <motion.div
@@ -111,7 +111,8 @@ export function Onboarding() {
               {step === "about" && <AboutYou onNext={() => next()} onBack={back} />}
               {step === "finish" && (
                 <Finish
-                  onDone={() => go(index, { onboarding_done: true, onboarding_step: 0 })}
+                  // Back to the first step, for the next time the welcome is shown.
+                  onDone={() => go(0, { onboarding_done: true })}
                   onChooseAgain={() => go(STEPS.indexOf("model"), { pending_model: null })}
                 />
               )}

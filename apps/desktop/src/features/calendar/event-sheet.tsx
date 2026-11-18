@@ -137,7 +137,7 @@ function EventDetails({
   const remind = (minutes: number) => remindBefore(e, minutes);
 
   return (
-    <div className="flex max-h-[85vh] flex-col">
+    <div className="flex max-h-[85vh] min-w-0 flex-col">
       <div className="flex flex-col gap-1.5 px-6 pt-6 pb-4">
         <span className="flex items-center gap-2 type-subhead text-muted-foreground">
           <span className="size-2.5 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
@@ -305,7 +305,7 @@ function EventDetails({
                   edits.remove(e);
                 }}
               >
-                <Trash2 /> Delete event…
+                <Trash2 /> Delete…
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

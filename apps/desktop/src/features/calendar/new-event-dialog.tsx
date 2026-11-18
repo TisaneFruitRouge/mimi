@@ -8,6 +8,7 @@ import type { CalendarInfo } from "@/bindings/CalendarInfo";
 import type { InvitationOffer } from "@/bindings/InvitationOffer";
 import { type AddressEntry, AddressField, addressText } from "@/components/address-field";
 import { Button } from "@/components/ui/button";
+import { DateField, TimeField } from "@/components/ui/date-time";
 import {
   Dialog,
   DialogContent,
@@ -54,7 +55,7 @@ export function NewEventDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="gap-5 bg-canvas sm:max-w-[480px]">
+      <DialogContent className="gap-5 sm:max-w-[480px]">
         {open && (
           <NewEventForm
             key={event?.id ?? start ?? "now"}
@@ -108,15 +109,14 @@ function NewEventForm({
   const qc = useQueryClient();
   const send = useSendOffer();
   const initial = event?.start ?? clicked ?? nextHour();
+  // All-day events end at the midnight after their last day (some calendars give none).
   const initialEnd = event
     ? event.all_day
-      ? addDays(event.end, -1)
+      ? Math.max(startOfDay(event.start), addDays(event.end, -1))
       : event.end
     : initial + 3_600_000;
   const [title, setTitle] = useState(event?.title ?? "");
-  const [calendarId, setCalendarId] = useState(
-    () => event?.calendar_id ?? (calendars.find((c) => c.writable) ?? calendars[0])?.id ?? "",
-  );
+  const [calendarId, setCalendarId] = useState(() => event?.calendar_id ?? defaultCalendar(calendars));
   const [allDay, setAllDay] = useState(event?.all_day ?? false);
   const [date, setDate] = useState(inputDate(initial));
   const [time, setTime] = useState(inputTime(initial));
@@ -136,13 +136,23 @@ function NewEventForm({
   // Guests only where they can be invited, and only on the user's own events.
   const canInvite = !!calendar?.guests && (!event || event.mine);
 
-  const submit = async () => {
-    const startMs = allDay ? startOfDay(fromInputs(date)) : fromInputs(date, time);
-    const endMs = allDay ? addDays(startOfDay(fromInputs(endDate)), 1) : fromInputs(endDate, endTime);
-    if (!(endMs > startMs)) {
-      setError("The event must end after it starts.");
-      return;
+  const startMs = allDay ? startOfDay(fromInputs(date)) : fromInputs(date, time);
+  const endMs = allDay ? addDays(startOfDay(fromInputs(endDate)), 1) : fromInputs(endDate, endTime);
+  // Said as soon as it's so, not only on Add.
+  const backwards = !(endMs > startMs);
+
+  // Turning "All day" off on a whole day leaves no length: an hour in the morning then.
+  const pickAllDay = (on: boolean) => {
+    setAllDay(on);
+    if (!on && fromInputs(endDate, endTime) <= fromInputs(date, time)) {
+      setTime("09:00");
+      setEndDate(date);
+      setEndTime("10:00");
     }
+  };
+
+  const submit = async () => {
+    if (backwards) return;
     if (event) {
       saveChange(event, { title, start: startMs, end: endMs, all_day: allDay, location, notes });
       return;
@@ -150,6 +160,7 @@ function NewEventForm({
     setBusy(true);
     setError(null);
     try {
+      rememberCalendar(calendarId);
       const created = await api.addEvent({
         calendar_id: calendarId,
         title,
@@ -230,7 +241,7 @@ function NewEventForm({
           <span className="flex size-9 items-center justify-center rounded-full bg-private-soft text-private">
             <Check className="size-[18px]" strokeWidth={2.6} />
           </span>
-          <DialogTitle className="type-title">{`Added to ${calendar?.name ?? "your calendar"}`}</DialogTitle>
+          <DialogTitle>{`Added to ${calendar?.name ?? "your calendar"}`}</DialogTitle>
           <DialogDescription>Nothing has been emailed to your guests yet.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3 rounded-[14px] bg-background p-4 shadow-[var(--shadow-card)]">
@@ -255,7 +266,7 @@ function NewEventForm({
       }}
     >
       <DialogHeader>
-        <DialogTitle className="type-title">{editing ? "Edit event" : "New event"}</DialogTitle>
+        <DialogTitle>{editing ? "Edit event" : "New event"}</DialogTitle>
         <DialogDescription>
           {editing
             ? event.repeats
@@ -283,7 +294,7 @@ function NewEventForm({
           <div className="flex flex-col gap-1.5">
             <Label>Calendar</Label>
             <Select value={calendarId} onValueChange={setCalendarId}>
-              <SelectTrigger aria-label="Calendar">
+              <SelectTrigger className="w-full" aria-label="Calendar">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -302,49 +313,35 @@ function NewEventForm({
         <div className="grouped flex flex-col">
           <label className="flex h-11 items-center justify-between px-4 type-callout">
             All day
-            <Switch checked={allDay} onCheckedChange={setAllDay} aria-label="All day" />
+            <Switch checked={allDay} onCheckedChange={pickAllDay} aria-label="All day" />
           </label>
           <div className="flex h-12 items-center gap-2 px-4 type-callout">
             <span className="w-14 shrink-0">Starts</span>
-            <Input
-              type="date"
-              value={date}
-              onChange={(e) => e.target.value && moveStart(e.target.value, time)}
-              aria-label="Start date"
-              className="h-8"
-            />
+            <DateField value={date} onChange={(v) => moveStart(v, time)} aria-label="Start date" className="h-8" />
             {!allDay && (
-              <Input
-                type="time"
+              <TimeField
                 value={time}
-                onChange={(e) => e.target.value && moveStart(date, e.target.value)}
+                onChange={(v) => moveStart(date, v)}
                 aria-label="Start time"
-                className="h-8 w-[136px] shrink-0"
+                className="h-8 w-[84px] shrink-0"
               />
             )}
           </div>
           <div className="flex h-12 items-center gap-2 px-4 type-callout">
             <span className="w-14 shrink-0">Ends</span>
-            <Input
-              type="date"
-              value={endDate}
-              onChange={(e) => e.target.value && setEndDate(e.target.value)}
-              aria-label="End date"
-              className="h-8"
-            />
+            <DateField value={endDate} onChange={setEndDate} aria-label="End date" className="h-8" />
             {!allDay && (
-              <Input
-                type="time"
-                value={endTime}
-                onChange={(e) => e.target.value && setEndTime(e.target.value)}
-                aria-label="End time"
-                className="h-8 w-[136px] shrink-0"
-              />
+              <TimeField value={endTime} onChange={setEndTime} aria-label="End time" className="h-8 w-[84px] shrink-0" />
             )}
           </div>
         </div>
 
-        <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Place (optional)" aria-label="Place" />
+        {backwards && <p className="type-subhead text-destructive">The event must end after it starts.</p>}
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="event-place">Place</Label>
+          <Input id="event-place" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Optional" />
+        </div>
 
         {canInvite ? (
           <div className="flex flex-col gap-1.5">
@@ -373,27 +370,53 @@ function NewEventForm({
           )
         )}
 
-        <Textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Notes (optional)"
-          aria-label="Notes"
-          rows={3}
-        />
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="event-notes">Notes</Label>
+          <Textarea
+            id="event-notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional"
+            rows={3}
+          />
+        </div>
         {error && <p className="type-subhead text-destructive">{error}</p>}
       </div>
 
-      <DialogFooter>
+      {/* In a short window the fields scroll and the buttons stay in view. */}
+      <DialogFooter className="sticky -bottom-6 z-10 -mx-6 -mt-3 -mb-6 bg-background px-6 pt-3 pb-6">
         <Button type="button" variant="ghost" onClick={onDone}>
           Cancel
         </Button>
-        <Button type="submit" disabled={busy || !title.trim() || !calendarId}>
+        <Button type="submit" disabled={busy || backwards || !title.trim() || !calendarId}>
           {busy && <Loader2 className="animate-spin" />}
           {editing ? "Save" : google ? "Open in Google Calendar" : "Add"}
         </Button>
       </DialogFooter>
     </form>
   );
+}
+
+/**
+ * The calendar a new event starts in: the one the last event was added to from here (a
+ * per-viewer convenience), else the first that's written to directly.
+ */
+const LAST_CALENDAR = "mimi.calendar.last";
+function defaultCalendar(calendars: CalendarInfo[]) {
+  let last: string | null = null;
+  try {
+    last = localStorage.getItem(LAST_CALENDAR);
+  } catch {
+    // Blocked storage: nothing remembered.
+  }
+  return (calendars.find((c) => c.id === last) ?? calendars.find((c) => c.writable) ?? calendars[0])?.id ?? "";
+}
+function rememberCalendar(id: string) {
+  try {
+    localStorage.setItem(LAST_CALENDAR, id);
+  } catch {
+    // Blocked storage: nothing to remember then.
+  }
 }
 
 function nextHour() {

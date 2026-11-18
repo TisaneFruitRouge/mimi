@@ -17,7 +17,7 @@ const choices: { value: NewMailNotify; label: string }[] = [
 ];
 
 /**
- * Settings › Reminders & notifications: which new emails show as a notification on this
+ * Settings › Reminders & notifications (Settings › Email leads here): which new emails show as a notification on this
  * computer, and whether it says who wrote and the subject (see docs/email.md).
  */
 export function MailNotificationsGroup() {
@@ -44,7 +44,7 @@ export function MailNotificationsGroup() {
       <Grouped>
         <Row
           icon={
-            <IconTile className="bg-[#efe9fb] text-[#6146ad]">
+            <IconTile size="sm" className="bg-[#efe9fb] text-[#6146ad]">
               <Mail />
             </IconTile>
           }
@@ -61,7 +61,7 @@ export function MailNotificationsGroup() {
                   disabled={!settings}
                   onClick={() => current.notify !== c.value && save({ ...current, notify: c.value })}
                   className={cn(
-                    "h-7 rounded-[7px] px-3 type-subhead font-medium whitespace-nowrap transition-colors",
+                    "h-[26px] rounded-[7px] px-3 type-subhead font-medium whitespace-nowrap transition-colors",
                     current.notify === c.value
                       ? "bg-background text-foreground shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_3px_rgb(0_0_0/0.12)]"
                       : "text-muted-foreground hover:text-foreground",
@@ -76,7 +76,7 @@ export function MailNotificationsGroup() {
         {current.notify !== "off" && (
           <Row
             icon={
-              <IconTile className="bg-fill text-foreground">
+              <IconTile size="sm" className="bg-fill text-muted-foreground">
                 <EyeOff />
               </IconTile>
             }

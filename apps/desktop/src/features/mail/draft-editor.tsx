@@ -35,6 +35,8 @@ export function DraftEditor({
 }) {
   const [showCc, setShowCc] = useState(draft.cc.length > 0);
   const [showBcc, setShowBcc] = useState(draft.bcc.length > 0);
+  // The line just asked for with "Cc" or "Bcc" takes the cursor: it's about to be typed in.
+  const [opened, setOpened] = useState<"cc" | "bcc" | null>(null);
   const [dropping, setDropping] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   // Files are read in the background: add them to the draft as it is by then.
@@ -86,12 +88,26 @@ export function DraftEditor({
           autoFocus={autoFocus === "to"}
         />
         {!showCc && (
-          <button type="button" onClick={() => setShowCc(true)} className="type-subhead text-faint hover:text-foreground">
+          <button
+            type="button"
+            onClick={() => {
+              setShowCc(true);
+              setOpened("cc");
+            }}
+            className="type-subhead text-faint hover:text-foreground"
+          >
             Cc
           </button>
         )}
         {!showBcc && (
-          <button type="button" onClick={() => setShowBcc(true)} className="type-subhead text-faint hover:text-foreground">
+          <button
+            type="button"
+            onClick={() => {
+              setShowBcc(true);
+              setOpened("bcc");
+            }}
+            className="type-subhead text-faint hover:text-foreground"
+          >
             Bcc
           </button>
         )}
@@ -103,6 +119,7 @@ export function DraftEditor({
             label="Cc"
             value={draft.cc.flatMap(parseAddresses)}
             onChange={(cc) => onChange({ ...draft, cc: cc.map(addressText) })}
+            autoFocus={opened === "cc"}
           />
         </Line>
       )}
@@ -113,6 +130,7 @@ export function DraftEditor({
             label="Bcc"
             value={draft.bcc.flatMap(parseAddresses)}
             onChange={(bcc) => onChange({ ...draft, bcc: bcc.map(addressText) })}
+            autoFocus={opened === "bcc"}
           />
         </Line>
       )}

@@ -34,8 +34,40 @@ fn note_names(path: &str, title: &str) -> Vec<String> {
     names
 }
 
+/// Titles people are saved with ("Dr. Nguyen", "Mme Dupont"), folded: not first names.
+const HONORIFICS: &[&str] = &[
+    "dr",
+    "doctor",
+    "docteur",
+    "mr",
+    "mrs",
+    "ms",
+    "mx",
+    "miss",
+    "prof",
+    "professor",
+    "pr",
+    "m",
+    "mme",
+    "mlle",
+    "me",
+    "sir",
+    "dame",
+    "madame",
+    "monsieur",
+    "herr",
+    "frau",
+];
+
+/// The name someone goes by for short: the first word that isn't a title ("Dr. Nguyen"
+/// is "nguyen", not "dr").
 fn first_name(folded: &str) -> &str {
-    folded.split_whitespace().next().unwrap_or("")
+    let mut words = folded.split_whitespace();
+    let first = words.next().unwrap_or("");
+    words
+        .find(|w| !HONORIFICS.contains(w))
+        .filter(|_| HONORIFICS.contains(&first))
+        .unwrap_or(first)
 }
 
 /// The person a note is about, if that's clear. `hints` are people the user @-mentioned
@@ -286,5 +318,29 @@ mod tests {
         assert_eq!(named_in("Did Alex Stone call?", &everyone), [al2.id]);
         // Parts of words don't count.
         assert!(named_in("Samples of leaves", &everyone).is_empty());
+    }
+
+    #[test]
+    fn a_title_is_not_a_first_name() {
+        assert_eq!(first_name("dr nguyen"), "nguyen");
+        assert_eq!(first_name("prof dr anna weber"), "anna");
+        assert_eq!(first_name("grandma rose"), "grandma");
+        // A title alone is all there is.
+        assert_eq!(first_name("dr"), "dr");
+        assert_eq!(first_name(""), "");
+
+        let nguyen = person("Dr. Nguyen", None);
+        let weber = person("Prof. Weber", None);
+        let everyone = [nguyen.clone(), weber.clone()];
+        assert_eq!(
+            named_in("When do I see Nguyen next?", &everyone),
+            [nguyen.id]
+        );
+        // The title alone names nobody, however many people have it.
+        assert!(named_in("The prof was late again", &everyone).is_empty());
+        assert_eq!(
+            person_for("people/nguyen.md", "Nguyen", "", &everyone, &[]),
+            Some(nguyen.id)
+        );
     }
 }

@@ -301,13 +301,19 @@ function ImagesHidden({
 const FRAME_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'";
 
 // Dark text on the white card, long lines wrapped, pictures never wider than the card.
-// The frame is as tall as its content, so only a too-wide layout scrolls (sideways).
+// The frame is as tall as its content; a too-wide layout is shown smaller (`fit`), and
+// scrolls sideways only when it would get too small to read.
+// A picture the daemon left out (remote, not loaded yet) has no `src`: instead of the
+// browser's broken-picture mark it shows as a quiet grey block of the size the email
+// gave it (nothing when it gave none, like tracking dots). The stand-in is an empty
+// `data:` drawing, so nothing is loaded.
 const FRAME_STYLE = `
 html,body{margin:0;padding:0;background:transparent;overflow:hidden}
 body{color:#1d1d1f;font:15px/1.55 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
 .mimi-mail{overflow-x:auto;overflow-y:hidden}
 img{max-width:100%}
 img[src]{height:auto}
+img:not([src]){content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E");display:inline-block;background:#ececf0;border-radius:6px}
 table{max-width:100%}
 pre{white-space:pre-wrap}
 a{color:#0b63ce}
@@ -350,7 +356,20 @@ function EmailFrame({ html, onContext }: { html: string; onContext?: (c: FrameCo
     const frame = ref.current;
     const d = frame?.contentDocument;
     if (!frame || !d?.documentElement) return;
-    const measure = () => setHeight(Math.ceil(d.documentElement.getBoundingClientRect().height));
+    // A layout made for a wider window (newsletters are often 600px across) is shown
+    // smaller so it fits, as mail apps do, instead of being cut off on the right. Below
+    // half size it would be unreadable: from there it scrolls sideways.
+    const fit = () => {
+      const box = d.querySelector<HTMLElement>(".mimi-mail");
+      if (!box) return;
+      box.style.zoom = "";
+      const [wide, room] = [box.scrollWidth, box.clientWidth];
+      if (room > 0 && wide > room + 1) box.style.zoom = String(Math.max(room / wide, 0.5));
+    };
+    const measure = () => {
+      fit();
+      setHeight(Math.ceil(d.documentElement.getBoundingClientRect().height));
+    };
     const linkOf = (e: Event) => {
       const t = e.target as Element | null;
       return typeof t?.closest === "function" ? (t.closest("a[href]") as HTMLAnchorElement | null) : null;

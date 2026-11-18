@@ -24,7 +24,7 @@ const PICTURE_PIXELS = 480;
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 /**
- * Settings › General › Signature: what goes at the end of the emails the user writes,
+ * Settings › Email › Signature: what goes at the end of the emails the user writes,
  * and of those their assistant writes for them. One for every address, or one per
  * address; written with formatting and a small picture (a logo). Saved shortly after
  * typing stops, like the Personality page.
@@ -101,7 +101,7 @@ export function SignatureSettings() {
         )
       }
     >
-      <p className="type-subhead text-muted-foreground">
+      <p className="px-1 type-subhead text-muted-foreground">
         Added at the end of the emails you write, and of those {assistant} writes for you. You can still change or
         remove it in any email before you send it.
       </p>

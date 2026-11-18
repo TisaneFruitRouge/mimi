@@ -12,7 +12,9 @@ import {
   MoreHorizontal,
   Phone,
   Plug,
+  RefreshCw,
   Send,
+  Unplug,
   Users,
 } from "lucide-react";
 import { cn } from "cn";
@@ -102,7 +104,7 @@ export function ConnectionsView({ onPeople }: { onPeople: () => void }) {
     <Page>
       <PageHeader
         title="Connections"
-        subtitle="Let your assistant help with the apps you use. It only sees what you connect, and always asks before it sends or changes anything."
+        subtitle="Let your assistant help with the apps you use. It only sees what you connect, and asks before it sends or changes anything unless you allow it in Permissions."
       />
 
       <PeopleEntry onOpen={onPeople} />
@@ -245,7 +247,7 @@ function IntegrationCard({
       <IntegrationIcon id={i.id} />
       <div className="flex flex-col gap-1">
         <span className="type-body font-medium">{i.name}</span>
-        <span className="line-clamp-2 type-subhead text-muted-foreground">{i.description}</span>
+        <span className="type-subhead text-muted-foreground">{i.description}</span>
       </div>
       <Button
         size="sm"
@@ -327,10 +329,12 @@ function ConnectionRow({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={reconnect}>Reconnect</DropdownMenuItem>
+              <DropdownMenuItem onSelect={reconnect}>
+                <RefreshCw /> Reconnect
+              </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" onSelect={onRemove}>
-                Disconnect
+                <Unplug /> Disconnect…
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -390,9 +394,9 @@ function PeopleEntry({ onOpen }: { onOpen: () => void }) {
   const count = people?.length ?? 0;
   return (
     <button onClick={onOpen} className="surface pressable group flex items-center gap-4 px-5 py-4 text-left">
-      <div className="flex -space-x-2">
+      <div className="flex -space-x-1">
         {(people ?? []).slice(0, 3).map((p) => (
-          <span key={p.id} className="rounded-full ring-2 ring-background">
+          <span key={p.id} className="flex rounded-full ring-2 ring-background">
             <PersonAvatar id={p.id} name={p.name} />
           </span>
         ))}

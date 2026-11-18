@@ -380,9 +380,9 @@ export function ModelPickerDialog({
         if (!o) setSelected(null);
       }}
     >
-      <DialogContent className="flex h-[min(680px,86vh)] flex-col gap-4 sm:max-w-[620px]">
+      <DialogContent className="flex max-h-[min(680px,86vh)] flex-col gap-4 sm:max-w-[620px]">
         <DialogHeader>
-          <DialogTitle>{forPhotos ? "Choose a model for photos" : "Choose a model"}</DialogTitle>
+          <DialogTitle>{forPhotos ? "Choose a model for photos" : "Change model"}</DialogTitle>
           <DialogDescription>
             {forPhotos
               ? "It answers messages with photos, and the message right after. Only models that can see photos are listed."
@@ -390,11 +390,11 @@ export function ModelPickerDialog({
           </DialogDescription>
         </DialogHeader>
         {loading && entries.length === 0 ? (
-          <div className="flex flex-1 items-center justify-center">
+          <div className="flex min-h-40 flex-1 items-center justify-center">
             <Loader2 className="size-5 animate-spin text-faint" />
           </div>
         ) : forPhotos && entries.length === 0 ? (
-          <p className="flex flex-1 items-center justify-center px-6 text-center type-callout text-muted-foreground">
+          <p className="flex min-h-40 flex-1 items-center justify-center px-6 text-center type-callout text-muted-foreground">
             None of your models can see photos. Add a cloud service in Model sources to get some that can.
           </p>
         ) : (

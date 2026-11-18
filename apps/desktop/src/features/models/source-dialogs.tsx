@@ -548,7 +548,7 @@ export function EditSourceDialog({ provider, onClose }: { provider: Provider | n
             </Field>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={close}>
+            <Button type="button" variant="ghost" onClick={close}>
               Cancel
             </Button>
             <Button type="submit" disabled={!name.trim()}>

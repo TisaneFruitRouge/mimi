@@ -11,6 +11,7 @@ import type { Person } from "@/bindings/Person";
 import type { PersonAccess } from "@/bindings/PersonAccess";
 import type { PersonAccessUpdate } from "@/bindings/PersonAccessUpdate";
 import { Grouped, IconTile, Row, Section } from "@/components/page";
+import { shortName } from "@/components/people";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -36,7 +37,7 @@ export function AssistantAccess({ person: p, assistant }: { person: Person; assi
   const access = useQuery({ queryKey: key, queryFn: () => api.personAccess(p.id), retry: false });
   const calendars = useQuery({ queryKey: keys.calendars, queryFn: api.calendars });
   const [confirmOff, setConfirmOff] = useState(false);
-  const first = p.nickname || p.name.split(/\s+/)[0];
+  const first = shortName(p);
 
   // An older daemon doesn't know this question: say nothing.
   if (access.isError) return null;

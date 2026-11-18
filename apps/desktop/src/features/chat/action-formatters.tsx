@@ -1,4 +1,5 @@
-import { when as whenAt } from "@/features/reminders/time";
+import { DATE_LOCALE } from "@/lib/dates";
+import { clock, when as whenAt } from "@/features/reminders/time";
 
 /**
  * How each tool's arguments read on an approval card. Integrations add an entry for
@@ -202,11 +203,16 @@ function when(start: string, end: string | null) {
   const allDay = start.length === 10;
   const s = new Date(allDay ? `${start}T00:00` : start);
   if (Number.isNaN(s.getTime())) return end ? `${start} – ${end}` : start;
-  const day = s.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-  if (allDay) return end && end !== start ? `${day} – ${new Date(`${end}T00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}` : `${day} (all day)`;
-  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  const date = (d: Date) => d.toLocaleDateString(DATE_LOCALE, { weekday: "long", day: "numeric", month: "long" });
+  const day = date(s);
+  if (allDay) return end && end !== start ? `${day} – ${date(new Date(`${end}T00:00`))}` : `${day} (all day)`;
+  // Times of day as everywhere else in the app ("9:00", "20:30").
+  const time = (d: Date) => clock(d.getTime());
   const e = end ? new Date(end) : new Date(s.getTime() + 3600_000);
-  return e.toDateString() === s.toDateString() ? `${day}, ${time(s)}–${time(e)}` : `${day} ${time(s)} – ${e.toLocaleString()}`;
+  if (Number.isNaN(e.getTime())) return `${day}, ${time(s)}`;
+  return e.toDateString() === s.toDateString()
+    ? `${day}, ${time(s)}–${time(e)}`
+    : `${day}, ${time(s)} – ${date(e)}, ${time(e)}`;
 }
 
 /** The card's rows: the tool's formatter, then every argument it doesn't cover. */

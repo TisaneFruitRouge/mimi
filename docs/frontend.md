@@ -74,9 +74,13 @@ Types `Tab`, `SettingsPage` and `Section` are in `src/features/shell/top-bar.tsx
   **Chat** (home), **Calendar**, **Mail** and **People**, ⌘/Ctrl 1–4.
 - **Settings**: everything set up once lives in the Settings window (gear button or
   ⌘/Ctrl ,): a System-Settings-style sidebar with General, Personality, Connections,
-  Models, Voice, Memory, Reminders & notifications, Permissions, Privacy, Phone
-  (`SettingsPage`: `general`, `personality`, `connections`, `models`, `voice`, `memory`,
-  `notifications`, `permissions`, `privacy`, `phone`).
+  Email, Models, Voice, Memory, Reminders & notifications, Permissions, Privacy, Phone
+  (`SettingsPage`: `general`, `personality`, `connections`, `email`, `models`, `voice`,
+  `memory`, `notifications`, `permissions`, `privacy`, `phone`). Email holds every email
+  setting (sorting, undo send, signature) and leads to the new-mail notification choices;
+  Privacy keeps one row saying who sorts new mail, with its locality badge.
+  Settings rows use `IconTile size="sm"`; explanatory text in a row wraps
+  (`[&_.truncate]:whitespace-normal`), it is never cut with "…".
 - **Search** (⌘/Ctrl K): conversations are behind it, and it also jumps to every panel
   and settings page.
 - **New chat**: ⌘/Ctrl N.
@@ -118,7 +122,22 @@ events are drawn is in [Design system › Panels](design-system.md#panels).
 
 - A week grid (all-day row, overlapping events side by side, the "now" line) or a
   four-week list, every calendar merged and coloured, with calendars shown or hidden per
-  viewer.
+  viewer. The header names the months of the days shown ("Nov – Dec 2026" for a list
+  across two).
+- In the grid, a title wraps onto as many lines as its block is tall, and the time and
+  place line shows only when it fits whole. The title of a long event stays at the top
+  of the view while its block is scrolled. The grid opens just above an hour line (the
+  hour before now, or a week's first morning event), so nothing is cut at its top edge.
+  The "now" line runs under the event blocks (its dot stays on top), so it never strikes
+  through a title.
+- An all-day event is one bar across the days it covers, clipped to the week (square at
+  an edge it runs past), and bars stack in rows so none overlap. Three rows show; on a
+  day with more, "N more" opens the rest.
+- The list shows each day in order: all-day events, then events and reminders by time.
+  An event that runs past midnight is listed once, on the day it starts.
+- "New event" starts at the next hour in the current week, at 9:00 on the first day of
+  another week being shown, or at the slot that was double-clicked or right-clicked. It
+  starts in the calendar the last event was added to (`mimi.calendar.last`, per viewer).
 - Reminders and routines sit beside it (edit, pause, run now, delete) and inside it:
   timed ones as a chip at every time they go off in view (`GET
   /v1/schedule/occurrences`; past ones greyed, missed ones struck through, frequent ones
@@ -145,6 +164,9 @@ API).
   recent email (`GET /v1/mail/threads?person=<id>`), and chats where they were
   @-mentioned (`GET /v1/people/{id}/conversations`). Sections whose API isn't there
   (older daemon, no mailbox) say so quietly or stay hidden.
+- "Add someone" saves a number or address that is typed but not yet put in the list
+  with "Add", along with the ones in the list. The inline forms on a person's page
+  ("Change name", "Add a way to reach them") close on Escape.
 - "Delete contact…" is in the person's "…" menu, their right-click menu and on the
   Delete key (`features/people/delete-person.tsx`): a confirmation that says it's from
   Mimi only, then the next person in the list is selected and a toast offers Undo. The

@@ -8,7 +8,7 @@ import type { Mention } from "@/bindings/Mention";
 import type { NewAttachment } from "@/bindings/NewAttachment";
 import { LocalityIcon } from "@/components/locality-badge";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MentionPicker } from "@/features/chat/mentions/mention-picker";
 import { MentionHighlights } from "@/features/chat/mentions/mention-text";
@@ -54,6 +54,10 @@ export const Composer = forwardRef<
 >(function Composer({ replying, onSend, onStop, onNewConversation, onSection }, ref) {
   const [text, setText] = useState("");
   const [actionsOpen, setActionsOpen] = useState(false);
+  // The menu was opened by typing "/": closing it goes back to the text, not the + button.
+  const fromSlash = useRef(false);
+  // The "+" and privacy popovers open above the whole box, never over what is being typed.
+  const box = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const highlights = useRef<HTMLDivElement>(null);
   const active = useActiveModel();
@@ -181,7 +185,10 @@ export const Composer = forwardRef<
 
   return (
     <div className="mx-auto w-full max-w-[720px] px-6 pb-5">
-      <div className="relative rounded-[24px] bg-background shadow-[var(--shadow-raised)] transition-shadow duration-300 focus-within:shadow-[0_0_0_0.5px_rgb(86_118_13/0.28),0_0_0_3px_rgb(200_242_93/0.22),0_8px_24px_-6px_rgb(0_0_0/0.12)]">
+      <div
+        ref={box}
+        className="relative rounded-[24px] bg-background shadow-[var(--shadow-raised)] transition-shadow duration-300 focus-within:shadow-[0_0_0_0.5px_rgb(86_118_13/0.28),0_0_0_3px_rgb(200_242_93/0.22),0_8px_24px_-6px_rgb(0_0_0/0.12)]"
+      >
         {mention.open && (
           <MentionPicker
             query={mention.query}
@@ -216,6 +223,7 @@ export const Composer = forwardRef<
             onChange={(e) => {
               // A lone "/" opens the actions menu, like a command line.
               if (e.target.value === "/" && text === "") {
+                fromSlash.current = true;
                 setActionsOpen(true);
                 return;
               }
@@ -277,7 +285,28 @@ export const Composer = forwardRef<
               </TooltipTrigger>
               <TooltipContent>More · or type /</TooltipContent>
             </Tooltip>
-            <PopoverContent align="start" className="w-[240px] p-1.5">
+            <PopoverAnchor virtualRef={box} />
+            <PopoverContent
+              side="top"
+              align="start"
+              sideOffset={8}
+              className="w-[240px] p-1.5"
+              onCloseAutoFocus={(e) => {
+                if (!fromSlash.current) return;
+                fromSlash.current = false;
+                e.preventDefault();
+                area.current?.focus();
+              }}
+              onKeyDown={(e) => {
+                // Up and down move through the menu, as in any other.
+                if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+                e.preventDefault();
+                const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("button"));
+                const at = items.indexOf(document.activeElement as HTMLElement);
+                const next = e.key === "ArrowDown" ? at + 1 : at - 1;
+                items[(next + items.length) % items.length]?.focus();
+              }}
+            >
               <MenuItem icon={<ImagePlus />} onClick={action(() => picker.current?.click())}>
                 Add photos…
               </MenuItem>
@@ -306,7 +335,7 @@ export const Composer = forwardRef<
           />
 
           <div className="flex-1" />
-          <PrivacyChip onManage={() => onSection("models")} />
+          <PrivacyChip anchor={box} onManage={() => onSection("models")} />
 
           <AnimatePresence mode="popLayout" initial={false}>
             {talking ? (
@@ -395,7 +424,7 @@ function MenuItem({
   return (
     <button
       onClick={onClick}
-      className="flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-[7px] text-left text-[14px] hover:bg-fill [&_svg]:size-4 [&_svg]:text-muted-foreground"
+      className="flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-[7px] text-left text-[14px] outline-none hover:bg-fill focus-visible:bg-fill [&_svg]:size-4 [&_svg]:text-muted-foreground"
     >
       {icon}
       <span className="flex-1">{children}</span>
@@ -405,7 +434,14 @@ function MenuItem({
 }
 
 /** Says, in one word, whether what you write stays private; explains on click. */
-function PrivacyChip({ onManage }: { onManage: () => void }) {
+function PrivacyChip({
+  anchor,
+  onManage,
+}: {
+  /** The composer box: the explanation opens above it. */
+  anchor: React.RefObject<HTMLDivElement | null>;
+  onManage: () => void;
+}) {
   const active = useActiveModel();
   const [open, setOpen] = useState(false);
   if (!active) return null;
@@ -429,7 +465,8 @@ function PrivacyChip({ onManage }: { onManage: () => void }) {
           {locality === "cloud" ? "Cloud" : "Private"}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[280px] p-4">
+      <PopoverAnchor virtualRef={anchor} />
+      <PopoverContent side="top" align="end" sideOffset={8} className="w-[280px] p-4">
         <p className="type-callout font-medium">
           {locality === "cloud" ? `Using ${active.provider.name}` : "Your conversations stay private"}
         </p>
@@ -443,7 +480,7 @@ function PrivacyChip({ onManage }: { onManage: () => void }) {
             onManage();
           }}
         >
-          <Sparkles /> Choose a model
+          <Sparkles /> Change model
         </Button>
       </PopoverContent>
     </Popover>

@@ -6,7 +6,10 @@ import {
   ChevronDown,
   Ear,
   Gauge,
+  HardDrive,
+  Languages as LanguagesIcon,
   Loader2,
+  Mic,
   MessageCircle,
   MoreHorizontal,
   Play,
@@ -28,7 +31,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { api } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
-import { mod } from "@/lib/platform";
+import { mod, shift } from "@/lib/platform";
 import { useAssistantName, useSettings, useVoice } from "@/lib/queries";
 import { toggleSpeaking, useSpeech } from "@/lib/speech";
 
@@ -77,12 +80,13 @@ export function VoiceView() {
                 detail={
                   settings.voice.send_when_done
                     ? "What you say is sent right away."
-                    : `Otherwise your words go in the message box first, so you can check them. Talk with the microphone, or ${mod}⇧Space.`
+                    : `Otherwise your words go in the message box first, so you can check them. Talk with the microphone, or ${mod}${shift}Space.`
                 }
                 className={wrap}
                 trailing={
                   <Switch
                     checked={settings.voice.send_when_done}
+                    aria-label="Send as soon as you stop talking"
                     onCheckedChange={(send_when_done) => save({ send_when_done })}
                   />
                 }
@@ -94,7 +98,7 @@ export function VoiceView() {
             <Grouped>
               <Row
                 icon={
-                  <IconTile size="sm" className="bg-[#5e5ce6] text-white">
+                  <IconTile size="sm" className="bg-[#5e5ce6]/12 text-[#5e5ce6]">
                     <AudioLines />
                   </IconTile>
                 }
@@ -162,6 +166,7 @@ export function VoiceView() {
                 trailing={
                   <Switch
                     checked={settings.voice.reply_with_voice}
+                    aria-label="Answer voice messages with a voice message"
                     onCheckedChange={(reply_with_voice) => save({ reply_with_voice })}
                   />
                 }
@@ -193,17 +198,31 @@ function RecognizerRow({
       <Row
         onClick={onChoose}
         title={
-          <span className="flex items-center gap-2">
+          // The one in use says so, and whether it can be used yet: a bare tick beside
+          // "Download" read as both "installed" and "not installed".
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {pack.label}
+            {chosen &&
+              (pack.state === "ready" ? (
+                <Pill className="bg-lime-soft text-lime-deep">
+                  <Check className="size-3" strokeWidth={2.6} /> In use
+                </Pill>
+              ) : (
+                <Pill>{pack.state === "downloading" ? "Chosen, downloading…" : "Chosen, not downloaded yet"}</Pill>
+              ))}
             {recommended && <Pill>Suits your language</Pill>}
           </span>
         }
         detail={pack.error ?? pack.detail}
         className={cn(wrap, pack.error && "[&_.text-muted-foreground]:text-destructive")}
-        trailing={chosen && <Check className="size-4 text-lime-deep" strokeWidth={2.6} />}
+        icon={
+          <IconTile size="sm" className={chosen ? "bg-lime-soft text-lime-deep" : "bg-fill text-muted-foreground"}>
+            <Mic />
+          </IconTile>
+        }
         accessory={
           pack.state === "missing" ? (
-            <Button size="sm" variant={chosen ? "lime" : "secondary"} onClick={download}>
+            <Button size="sm" variant={chosen ? "lime" : "secondary"} className="mr-1" onClick={download}>
               Download · {formatBytes(pack.bytes)}
             </Button>
           ) : pack.state === "downloading" ? (
@@ -302,6 +321,11 @@ function Languages({
     <Grouped>
         <Row
           onClick={() => setOpen(!open)}
+          icon={
+            <IconTile size="sm" className="bg-fill text-muted-foreground">
+              <LanguagesIcon />
+            </IconTile>
+          }
           title="Voice for each language"
           detail={`${rows.length} languages`}
           className="min-h-[52px]"
@@ -318,7 +342,7 @@ function Languages({
                 key={language}
                 title={languageOf(options[0])}
                 detail={ready.has(current.pack) ? "On this computer" : "Downloads when first needed"}
-                className="min-h-[52px]"
+                className="min-h-[52px] pl-[58px]"
                 trailing={
                   <>
                     <SampleButton voice={current} />
@@ -384,6 +408,11 @@ function OnThisComputer({ packs }: { packs: VoicePack[] }) {
         {here.map((p) => (
           <div key={p.id}>
             <Row
+              icon={
+                <IconTile size="sm" className="bg-fill text-muted-foreground">
+                  <HardDrive />
+                </IconTile>
+              }
               title={p.label}
               detail={p.state === "ready" ? formatBytes(p.bytes) : "Downloading…"}
               className="min-h-[52px]"

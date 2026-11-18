@@ -119,14 +119,18 @@ export function Row({
 export function IconTile({
   children,
   className,
+  style,
   size = "md",
 }: {
   children: React.ReactNode;
   className?: string;
+  /** For a colour that comes from data (a tint of it, and the icon in it). */
+  style?: React.CSSProperties;
   size?: "sm" | "md" | "lg";
 }) {
   return (
     <div
+      style={style}
       className={cn(
         "flex shrink-0 items-center justify-center",
         size === "sm" && "size-7 rounded-[8px] [&_svg]:size-4",

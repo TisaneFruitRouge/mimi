@@ -823,7 +823,11 @@ fn to_ics(uid: &str, event: &NewEvent) -> String {
     let mut e = icalendar::Event::new();
     e.uid(uid).summary(&event.title).timestamp(Utc::now());
     if event.all_day {
-        e.all_day(event.start.with_timezone(&Local).date_naive());
+        // The end is the day after the last one, as calendars write it; at least a day.
+        let first = event.start.with_timezone(&Local).date_naive();
+        let after = event.end.with_timezone(&Local).date_naive();
+        e.starts(first)
+            .ends(after.max(first + chrono::Duration::days(1)));
     } else {
         e.starts(event.start).ends(event.end);
     }
@@ -865,6 +869,35 @@ mod tests {
         );
         assert!(parse_ics_url("http://example.com/a.ics").is_err());
         assert!(parse_ics_url("not a url").is_err());
+    }
+
+    #[test]
+    fn an_all_day_event_keeps_every_one_of_its_days() {
+        let midnight = |d: u32| {
+            Local
+                .with_ymd_and_hms(2026, 10, d, 0, 0, 0)
+                .unwrap()
+                .with_timezone(&Utc)
+        };
+        let event = NewEvent {
+            title: "Weekend away".into(),
+            start: midnight(2),
+            end: midnight(5),
+            all_day: true,
+            ..Default::default()
+        };
+        let data = to_ics("x@mimi", &event);
+        assert!(data.contains("DTSTART;VALUE=DATE:20261002"), "{data}");
+        assert!(data.contains("DTEND;VALUE=DATE:20261005"), "{data}");
+        // One day at least, even when the end given is the start.
+        let data = to_ics(
+            "x@mimi",
+            &NewEvent {
+                end: midnight(2),
+                ..event
+            },
+        );
+        assert!(data.contains("DTEND;VALUE=DATE:20261003"), "{data}");
     }
 
     #[test]

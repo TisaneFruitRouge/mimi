@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DATE_LOCALE } from "@/lib/dates";
+import { Fragment, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
@@ -21,6 +22,9 @@ import {
   Send,
   Sparkles,
   Trash2,
+  Check,
+  Columns3,
+  List,
 } from "lucide-react";
 import { cn } from "cn";
 import { toast } from "sonner";
@@ -76,8 +80,6 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuLabel,
-  ContextMenuRadioGroup,
-  ContextMenuRadioItem,
   ContextMenuSeparator,
   ContextMenuShortcut,
   ContextMenuSub,
@@ -92,6 +94,8 @@ import { useScrollEdge } from "@/lib/scroll-edge";
 const HOUR = 44;
 /** Height of a reminder chip in the week grid. */
 const CHIP = 20;
+/** What the week grid shows above the hour it opens on: half a chip and a little air. */
+const TOP_GAP = 12;
 const AGENDA_DAYS = 28;
 const GREY = "#8e8e93";
 
@@ -136,7 +140,7 @@ function slotAt(target: EventTarget | null, clientY: number): number | null {
 
 /** "on Tue 14:30" for a slot's New event. */
 function slotLabel(at: number) {
-  return `on ${new Date(at).toLocaleDateString([], { weekday: "short" })} ${clock(at)}`;
+  return `on ${new Date(at).toLocaleDateString(DATE_LOCALE, { weekday: "short" })} ${clock(at)}`;
 }
 
 /** A reminder or routine at one of its times. */
@@ -401,6 +405,33 @@ export function CalendarView({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // Where a new event starts when no slot was picked: the next hour in the current week,
+  // else the morning of the first day shown.
+  const shownStart = weekStart === thisWeek ? null : new Date(weekStart).setHours(9, 0, 0, 0);
+
+  // Below 1200px the side list floats over the grid: Escape or a click elsewhere puts it
+  // away (not a click in a menu or dialog it opened, which live outside it).
+  const side = useRef<HTMLElement>(null);
+  const sideButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!sideOpen) return;
+    const layer = "[role=dialog], [role=alertdialog], [role=menu], [data-radix-popper-content-wrapper]";
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element;
+      if (side.current?.contains(t) || sideButton.current?.contains(t) || t.closest?.(layer)) return;
+      setSideOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !(e.target as Element).closest?.(layer)) setSideOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [sideOpen]);
+
   const noCalendars = calendars.isSuccess && calendars.data.length === 0;
 
   return (
@@ -419,7 +450,7 @@ export function CalendarView({
     >
       <div className="flex h-full flex-col px-6 pt-[68px] pb-5">
         <header className="flex flex-wrap items-center gap-x-3 gap-y-2 pb-4">
-          <h1 className="min-w-[200px] type-title">{monthTitle(view === "week" ? weekStart : from)}</h1>
+          <h1 className="min-w-[200px] type-title">{monthTitle(from, addDays(to, -1))}</h1>
           <div className="flex items-center gap-0.5">
             <NavButton label="Previous week" onClick={() => setWeekStart(addDays(weekStart, -7))}>
               <ChevronLeft />
@@ -444,16 +475,17 @@ export function CalendarView({
             <CalendarsPopover calendars={calendars.data!} hidden={hidden} onToggle={toggle} />
           )}
           <Button
+            ref={sideButton}
             variant="ghost"
             size="icon-sm"
             aria-label="Reminders and routines"
             aria-expanded={sideOpen}
-            className={cn("rounded-full text-muted-foreground min-[1100px]:hidden", sideOpen && "bg-fill text-foreground")}
+            className={cn("rounded-full text-muted-foreground min-[1200px]:hidden", sideOpen && "bg-fill text-foreground")}
             onClick={() => setSideOpen((o) => !o)}
           >
             <Bell />
           </Button>
-          <Button size="sm" disabled={!calendars.data?.length} onClick={() => setCreating({ start: null })}>
+          <Button size="sm" disabled={!calendars.data?.length} onClick={() => setCreating({ start: shownStart })}>
             <Plus /> New event
           </Button>
         </header>
@@ -502,7 +534,7 @@ export function CalendarView({
               </div>
             </ContextMenuTrigger>
             <ContextMenuContent className="w-[240px]">
-              <ContextMenuItem disabled={!calendars.data?.length} onSelect={() => setCreating({ start: slot })}>
+              <ContextMenuItem disabled={!calendars.data?.length} onSelect={() => setCreating({ start: slot ?? shownStart })}>
                 <CalendarPlus /> {slot === null ? "New event…" : `New event ${slotLabel(slot)}…`}
               </ContextMenuItem>
               <ContextMenuItem onSelect={() => setEditing("new")}>
@@ -519,17 +551,23 @@ export function CalendarView({
                 <ChevronRight /> Next week <ContextMenuShortcut>→</ContextMenuShortcut>
               </ContextMenuItem>
               <ContextMenuSeparator />
-              <ContextMenuRadioGroup value={view} onValueChange={(v) => setViewSaved(v as View)}>
-                <ContextMenuRadioItem value="week">Week</ContextMenuRadioItem>
-                <ContextMenuRadioItem value="agenda">Agenda</ContextMenuRadioItem>
-              </ContextMenuRadioGroup>
+              {/* Like every other item here: an icon in front, and a tick on the view shown. */}
+              <ContextMenuItem onSelect={() => setViewSaved("week")}>
+                <Columns3 /> Week {view === "week" && <Check className="ml-auto" />}
+              </ContextMenuItem>
+              <ContextMenuItem onSelect={() => setViewSaved("agenda")}>
+                <List /> List {view === "agenda" && <Check className="ml-auto" />}
+              </ContextMenuItem>
             </ContextMenuContent>
           </ContextMenu>
           <aside
+            ref={side}
             className={cn(
               "w-[300px] shrink-0 overflow-y-auto pb-2",
-              "max-[1099px]:absolute max-[1099px]:top-0 max-[1099px]:right-0 max-[1099px]:z-20 max-[1099px]:max-h-full max-[1099px]:rounded-[18px] max-[1099px]:bg-canvas max-[1099px]:p-3 max-[1099px]:shadow-[var(--shadow-float)]",
-              !sideOpen && "max-[1099px]:hidden",
+              // Beside the calendar: room around it, so a focus ring at its edge isn't cut.
+              "min-[1200px]:-m-1 min-[1200px]:w-[308px] min-[1200px]:p-1 min-[1200px]:pb-2",
+              "max-[1199px]:absolute max-[1199px]:top-0 max-[1199px]:right-0 max-[1199px]:z-20 max-[1199px]:max-h-full max-[1199px]:rounded-[18px] max-[1199px]:bg-canvas max-[1199px]:p-3 max-[1199px]:shadow-[var(--shadow-float)]",
+              !sideOpen && "max-[1199px]:hidden",
             )}
           >
             <RemindersPanel onOpenConversation={onOpenConversation} editing={editing} onEdit={setEditing} />
@@ -634,12 +672,15 @@ function CalendarsPopover({
               onClick={() => onToggle(c.id)}
               className="flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-[7px] text-left text-[14px] hover:bg-fill"
             >
+              {/* A tick box in the calendar's colour: ticked means shown. */}
               <span
-                className="size-3.5 shrink-0 rounded-[4px] border-2 transition-colors"
+                className="flex size-4 shrink-0 items-center justify-center rounded-[5px] border-2 text-white transition-colors"
                 style={{ borderColor: c.color, background: on ? c.color : "transparent" }}
                 aria-hidden
-              />
-              <span className="min-w-0 flex-1 truncate">{c.name}</span>
+              >
+                {on && <Check className="size-3" strokeWidth={3.5} />}
+              </span>
+              <span className={cn("min-w-0 flex-1 truncate", !on && "text-muted-foreground")}>{c.name}</span>
               {c.google && <span className="type-footnote text-faint">Google</span>}
             </button>
           );
@@ -714,12 +755,31 @@ function WeekGrid({
       ...events.filter((e) => !e.all_day && e.start >= weekStart).map((e) => new Date(e.start).getHours()),
       ...reminders.map((r) => new Date(r.o.at).getHours()),
     );
-    const hour = thisWeek ? new Date().getHours() - 1.5 : first - 0.5;
-    el.scrollTop = Math.max(0, hour) * HOUR;
+    const hour = thisWeek ? new Date().getHours() - 1 : first;
+    // Just above an hour line, so its label and a chip on it show whole and nothing from
+    // the half hour before peeks in; late in the day the last hours fill the view.
+    const top = (h: number) => Math.max(0, h * HOUR - TOP_GAP);
+    const last = Math.floor((el.scrollHeight - el.clientHeight + TOP_GAP) / HOUR);
+    el.scrollTop = top(Math.min(hour, last));
+    // Minutes before midnight in a short window, that would leave "now" below the fold.
+    const nowY = ((Date.now() - startOfDay(Date.now())) / 3_600_000) * HOUR;
+    if (thisWeek && nowY > el.scrollTop + el.clientHeight - CHIP) el.scrollTop = el.scrollHeight;
   });
 
-  const allDay = days.map((d) => events.filter((e) => e.all_day && onDay(e, d)));
-  const hasAllDay = allDay.some((d) => d.length > 0);
+  // All-day events as bars over the days they cover (clipped to this week), stacked in
+  // rows so that none overlap. Three rows show; the rest is behind "N more" on each day.
+  const bars: { event: CalendarEvent; first: number; last: number; row: number }[] = [];
+  for (const event of events.filter((e) => e.all_day)) {
+    const on = days.flatMap((d, i) => (onDay(event, d) ? [i] : []));
+    if (on.length > 0) bars.push({ event, first: on[0], last: on.at(-1)!, row: 0 });
+  }
+  bars.sort((a, b) => a.first - b.first || b.last - a.last);
+  bars.forEach((bar, i) => {
+    const taken = bars.slice(0, i).filter((o) => o.first <= bar.last && o.last >= bar.first).map((o) => o.row);
+    while (taken.includes(bar.row)) bar.row++;
+  });
+  const hasAllDay = bars.length > 0;
+  const more = days.map((_, i) => bars.filter((b) => b.row >= 3 && b.first <= i && b.last >= i).map((b) => b.event));
   const cols = "grid grid-cols-[52px_repeat(7,minmax(0,1fr))]";
 
   return (
@@ -732,7 +792,7 @@ function WeekGrid({
           return (
             <div key={d} className="flex items-baseline justify-center gap-1.5 py-2.5 type-subhead" aria-current={today ? "date" : undefined}>
               <span className={cn("text-muted-foreground", today && "text-[#ff3b30]")}>
-                {date.toLocaleDateString([], { weekday: "short" })}
+                {date.toLocaleDateString(DATE_LOCALE, { weekday: "short" })}
               </span>
               <span
                 className={cn(
@@ -748,24 +808,57 @@ function WeekGrid({
       </div>
 
       {hasAllDay && (
-        <div className={cn(cols, "shrink-0 shadow-[inset_0_-0.5px_0_var(--separator)]")}>
-          <div className="pt-1.5 pr-2 text-right type-footnote text-faint">all-day</div>
-          {allDay.map((list, i) => (
-            <div key={days[i]} className="flex min-w-0 flex-col gap-0.5 px-0.5 py-1 shadow-[inset_0.5px_0_0_var(--separator)]">
-              {list.slice(0, 3).map((e) => (
-                <EventMenu key={e.id} event={e} onOpen={onOpen}>
-                  <button
-                    onClick={() => onOpen(e)}
-                    className="truncate rounded-[6px] border-l-[3px] px-1.5 py-[1px] text-left text-[12px] font-medium"
-                    style={tint(colorOf(e))}
+        <div className={cn(cols, "relative shrink-0 gap-y-0.5 py-1 shadow-[inset_0_-0.5px_0_var(--separator)]")}>
+          <div className="pointer-events-none absolute inset-0 col-start-2 col-end-9 grid grid-cols-7" aria-hidden>
+            {days.map((d) => (
+              <div key={d} className="shadow-[inset_0.5px_0_0_var(--separator)]" />
+            ))}
+          </div>
+          <div className="col-start-1 row-start-1 pt-0.5 pr-2 text-right type-footnote text-faint">All day</div>
+          {bars
+            .filter((b) => b.row < 3)
+            .map(({ event: e, first, last, row }) => (
+              <EventMenu key={e.id} event={e} onOpen={onOpen}>
+                <button
+                  onClick={() => onOpen(e)}
+                  className={cn(
+                    "relative mx-0.5 min-w-0 truncate rounded-[6px] border-l-[3px] px-1.5 py-[1px] text-left text-[12px] font-medium focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:outline-none",
+                    // One that began before this week, or goes on after it, runs off the edge.
+                    e.start < weekStart && "ml-0 rounded-l-none border-l-0",
+                    e.end > addDays(weekStart, 7) && "mr-0 rounded-r-none",
+                  )}
+                  style={{ ...tint(colorOf(e)), gridColumn: `${first + 2} / ${last + 3}`, gridRow: row + 1 }}
+                >
+                  {e.title}
+                </button>
+              </EventMenu>
+            ))}
+          {more.map(
+            (list, i) =>
+              list.length > 0 && (
+                <Popover key={days[i]}>
+                  <PopoverTrigger
+                    className="relative mx-0.5 min-w-0 truncate rounded-[6px] px-1.5 text-left type-footnote text-muted-foreground hover:bg-fill hover:text-foreground"
+                    style={{ gridColumn: i + 2, gridRow: 4 }}
                   >
-                    {e.title}
-                  </button>
-                </EventMenu>
-              ))}
-              {list.length > 3 && <span className="px-1.5 type-footnote text-muted-foreground">{list.length - 3} more</span>}
-            </div>
-          ))}
+                    {list.length} more
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="flex w-[220px] flex-col gap-0.5 p-1.5">
+                    {list.map((e) => (
+                      <EventMenu key={e.id} event={e} onOpen={onOpen}>
+                        <button
+                          onClick={() => onOpen(e)}
+                          className="truncate rounded-[6px] border-l-[3px] px-1.5 py-[3px] text-left text-[12px] font-medium"
+                          style={tint(colorOf(e))}
+                        >
+                          {e.title}
+                        </button>
+                      </EventMenu>
+                    ))}
+                  </PopoverContent>
+                </Popover>
+              ),
+          )}
         </div>
       )}
 
@@ -835,6 +928,7 @@ function DayColumn({
   onReminder: (i: ScheduleItem) => void;
 }) {
   const today = sameDay(day, now);
+  const nowTop = ((now - day) / 3_600_000) * HOUR;
   const weekend = [0, 6].includes(new Date(day).getDay());
   // Each chip centred on its time, kept inside the day and below the one before it, so
   // reminders a few minutes apart don't hide each other.
@@ -844,6 +938,12 @@ function DayColumn({
     const prev = chipTops.at(-1);
     chipTops.push(Math.min(24 * HOUR - CHIP, prev === undefined ? ideal : Math.max(ideal, prev + CHIP + 1)));
   }
+  // A chip over an event's title shrinks to its icon at the right, so the title reads.
+  const onTitle = (top: number) =>
+    placed.some((p) => {
+      const title = (p.top / 60) * HOUR + 1;
+      return top < title + 16 && top + CHIP > title + 2;
+    });
   return (
     <div
       data-day={day}
@@ -856,15 +956,30 @@ function DayColumn({
       }}
       title="Double-click to add an event"
     >
+      {/* Under the events, so it never strikes through a title; its dot stays on top. */}
+      {today && (
+        <div
+          className="pointer-events-none absolute inset-x-0 h-0.5 bg-[#ff3b30]"
+          style={{ top: nowTop }}
+          aria-hidden
+        />
+      )}
       {placed.map((p) => {
         const e = p.event;
         const height = ((p.bottom - p.top) / 60) * HOUR - 2;
         const reminded = remindersFor(items, e.id).length > 0;
+        // As many title lines as the block's height holds (15px each, 6px of padding).
+        const lines = Math.max(1, Math.floor((height - 6) / 15));
+        const detail = [e.start >= day ? clock(e.start) : null, e.location].filter(Boolean).join(" · ");
         return (
           <EventMenu key={e.id} event={e} onOpen={onOpen}>
             <button
               onClick={() => onOpen(e)}
-              className="absolute flex flex-col overflow-hidden rounded-[7px] border-l-[3px] px-1.5 py-[3px] text-left transition-[filter] hover:brightness-[0.97] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:outline-none"
+              // A column that wraps: the time and place line shows whole or not at all
+              // (when it doesn't fit under the title it wraps out of sight). Clipped, not
+              // scrollable, so the title can stick to the top of the grid while a long
+              // event (or one that began the day before) is scrolled.
+              className="absolute flex flex-col flex-wrap content-start gap-x-3 overflow-clip rounded-[7px] border-l-[3px] px-1.5 py-[3px] text-left transition-[filter] hover:brightness-[0.97] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:outline-none"
               style={{
                 ...tint(colorOf(e)),
                 top: (p.top / 60) * HOUR + 1,
@@ -873,48 +988,78 @@ function DayColumn({
                 width: `calc(${100 / p.columns}% - 4px)`,
               }}
             >
-              <span className="flex items-center gap-1 text-[12px] leading-tight font-semibold">
-                <span className="truncate">{e.title}</span>
-                {reminded && <Bell className="size-2.5 shrink-0" aria-label="Reminder set" />}
-              </span>
-              {height > 32 && (
-                <span className="truncate text-[11px] leading-tight opacity-80">
-                  {e.start >= day ? clock(e.start) : ""}
-                  {e.location ? ` · ${e.location}` : ""}
+              <span className="sticky top-[3px] flex w-full items-start gap-1 bg-inherit text-[12px] leading-[15px] font-semibold">
+                <span
+                  // Words stay whole: in a narrow column a word too long for the line ends in
+                  // "…" rather than being spelled out a few letters per line or cut mid-letter.
+                  className={lines > 1 ? "min-w-0 flex-1 overflow-hidden" : "truncate"}
+                  style={
+                    lines > 1
+                      ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines }
+                      : undefined
+                  }
+                >
+                  {lines > 1
+                    ? e.title.split(/\s+/).map((word, i) => (
+                        <Fragment key={i}>
+                          {i > 0 && " "}
+                          <span className="inline-block max-w-full truncate align-top">{word}</span>
+                        </Fragment>
+                      ))
+                    : e.title}
                 </span>
+                {reminded && <Bell className="mt-[2.5px] size-2.5 shrink-0" aria-label="Reminder set" />}
+              </span>
+              {height > 32 && detail && (
+                <span className="w-full truncate text-[11px] leading-[14px] opacity-80">{detail}</span>
               )}
             </button>
           </EventMenu>
         );
       })}
-      {reminders.map((r, i) => (
-        <CalendarItemMenu key={`${r.item.id}:${r.o.at}:${r.o.snoozed}`} item={r.item}>
-          <button
-            onClick={() => onReminder(r.item)}
-            className={cn(
-              "absolute inset-x-1 z-[1] flex h-5 items-center gap-1 rounded-full bg-background px-2 text-[11px] font-medium shadow-[0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.08)] hover:bg-subtle",
-              // What already went off is quieter than what's to come.
-              r.o.status !== null && "bg-subtle! text-muted-foreground shadow-none! hover:bg-fill!",
-            )}
-            style={{ top: chipTops[i] }}
-            title={timedLabel(r)}
-          >
-            <TimedIcon t={r} className="size-3 shrink-0" />
-            <span className={cn("truncate", notHappened(r) && "line-through")}>{r.item.title}</span>
-          </button>
-        </CalendarItemMenu>
-      ))}
+      {reminders.map((r, i) => {
+        const small = onTitle(chipTops[i]);
+        return (
+          <CalendarItemMenu key={`${r.item.id}:${r.o.at}:${r.o.snoozed}`} item={r.item}>
+            <button
+              onClick={() => onReminder(r.item)}
+              className={cn(
+                "absolute z-[1] flex h-5 items-center gap-1 rounded-full bg-background text-[11px] font-medium shadow-[0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.08)] hover:bg-subtle",
+                small ? "right-1 w-5 justify-center" : "inset-x-1 px-2",
+                // What already went off is quieter than what's to come.
+                r.o.status !== null && "bg-subtle! text-muted-foreground shadow-none! hover:bg-fill!",
+              )}
+              style={{ top: chipTops[i] }}
+              title={timedLabel(r)}
+              aria-label={small ? timedLabel(r) : undefined}
+            >
+              <TimedIcon t={r} className="size-3 shrink-0" />
+              {!small && <span className={cn("truncate", notHappened(r) && "line-through")}>{r.item.title}</span>}
+            </button>
+          </CalendarItemMenu>
+        );
+      })}
       {today && (
-        <div
-          className="pointer-events-none absolute inset-x-0 z-[2] h-0.5 bg-[#ff3b30]"
-          style={{ top: ((now - day) / 3_600_000) * HOUR }}
+        <span
+          className="pointer-events-none absolute -left-1 z-[2] size-2 rounded-full bg-[#ff3b30]"
+          style={{ top: nowTop - 3 }}
           aria-hidden
-        >
-          <span className="absolute -top-[3px] -left-1 size-2 rounded-full bg-[#ff3b30]" />
-        </div>
+        />
       )}
     </div>
   );
+}
+
+/**
+ * Under an event's title in the list: its times, or the dates of one that lasts days.
+ * Nothing for a single whole day: the time column says "All day" already.
+ */
+function agendaWhen(e: CalendarEvent) {
+  if (!e.all_day) return timeRange(e);
+  const last = addDays(e.end, -1);
+  if (last <= startOfDay(e.start)) return null;
+  const date = (ms: number) => new Date(ms).toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "short" });
+  return `${date(e.start)} – ${date(last)}`;
 }
 
 function Agenda({
@@ -941,22 +1086,72 @@ function Agenda({
   const onScroll = useScrollEdge();
   const days: number[] = [];
   for (let d = startOfDay(from); d < to; d = addDays(d, 1)) days.push(d);
+  // Each day in the order it happens: all-day events, then events and reminders by time.
+  // An event that runs past midnight is listed once, on the day it starts.
+  type AgendaRow = { at: number; event: CalendarEvent } | { at: number; timed: Timed };
   const groups = days
-    .map((d) => ({
-      day: d,
-      events: events.filter((e) => onDay(e, d) && (e.all_day || e.start >= d || d === startOfDay(from))),
-      reminders: reminders.filter((r) => r.o.at >= d && r.o.at < addDays(d, 1)),
-    }))
-    .filter((g) => g.events.length + g.reminders.length > 0);
+    .map((d) => {
+      const rows: AgendaRow[] = [
+        ...events
+          .filter((e) => onDay(e, d) && (e.all_day || e.start >= d || d === startOfDay(from)))
+          .map((event) => ({ at: event.all_day ? d - 1 : Math.max(event.start, d), event })),
+        ...reminders.filter((r) => r.o.at >= d && r.o.at < addDays(d, 1)).map((timed) => ({ at: timed.o.at, timed })),
+      ];
+      return { day: d, rows: rows.sort((a, b) => a.at - b.at) };
+    })
+    .filter((g) => g.rows.length > 0);
+
+  const eventRow = (e: CalendarEvent, when = agendaWhen(e)) => (
+    <EventMenu key={e.id} event={e} onOpen={onOpen}>
+      <button
+        onClick={() => onOpen(e)}
+        className="flex min-h-[56px] items-center gap-3.5 px-4 py-2 text-left transition-colors hover:bg-[rgb(118_118_128/0.06)]"
+      >
+        <span className="w-24 shrink-0 type-subhead text-muted-foreground tabular-nums">
+          {e.all_day ? "All day" : clock(e.start)}
+        </span>
+        {/* As wide as a reminder's icon, so titles line up down the list. */}
+        <span className="flex w-4 shrink-0" aria-hidden>
+          <span className="h-8 w-1 rounded-full" style={{ background: colorOf(e) }} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1.5 type-body font-medium">
+            <span className="truncate">{e.title}</span>
+            {remindersFor(items, e.id).length > 0 && (
+              <Bell className="size-3 shrink-0 text-muted-foreground" aria-label="Reminder set" />
+            )}
+          </span>
+          {(when || e.location) && (
+          <span className="flex items-center gap-1 type-subhead text-muted-foreground">
+            {when && <span className="shrink-0">{when}</span>}
+            {e.location && (
+              <>
+                {when && <span className="text-faint">·</span>}
+                <MapPin className="size-3 shrink-0" />
+                <span className="truncate">{e.location}</span>
+              </>
+            )}
+          </span>
+          )}
+        </span>
+        <span className="hidden shrink-0 truncate type-footnote text-faint sm:block">{e.calendar}</span>
+      </button>
+    </EventMenu>
+  );
 
   if (loading && events.length === 0) return <Skeleton className="h-full rounded-[18px]" />;
   return (
-    <div className="h-full overflow-y-auto pr-1" onScroll={onScroll}>
+    // Room under the last day, and rows fade out at the bottom edge instead of being cut.
+    <div
+      className="h-full overflow-y-auto pr-1 pb-10 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)]"
+      onScroll={onScroll}
+    >
       {groups.length === 0 ? (
         <div className="surface flex flex-col items-center gap-2 px-6 py-12 text-center">
           <p className="type-headline">Nothing planned</p>
           <p className="type-callout text-muted-foreground">
-            No events in the next {Math.round((to - from) / DAY / 7)} weeks.
+            No events or reminders in {sameDay(from, Date.now()) ? "the next" : "these"}{" "}
+            {Math.round((to - from) / DAY / 7)} weeks.
           </p>
         </div>
       ) : (
@@ -965,7 +1160,9 @@ function Agenda({
             <section key={g.day} className="flex flex-col gap-2">
               <h2 className="section-label">{dayTitle(g.day)}</h2>
               <Grouped>
-                {g.reminders.map((r) => {
+                {g.rows.map((row) => {
+                  if ("event" in row) return eventRow(row.event);
+                  const r = row.timed;
                   const state = timedState(r);
                   return (
                     <CalendarItemMenu key={`${r.item.id}:${r.o.at}:${r.o.snoozed}`} item={r.item}>
@@ -994,38 +1191,6 @@ function Agenda({
                     </CalendarItemMenu>
                   );
                 })}
-                {g.events.map((e) => (
-                  <EventMenu key={e.id} event={e} onOpen={onOpen}>
-                    <button
-                      onClick={() => onOpen(e)}
-                      className="flex min-h-[56px] items-center gap-3.5 px-4 py-2 text-left transition-colors hover:bg-[rgb(118_118_128/0.06)]"
-                    >
-                      <span className="w-24 shrink-0 type-subhead text-muted-foreground tabular-nums">
-                        {e.all_day ? "All day" : clock(e.start)}
-                      </span>
-                      <span className="h-8 w-1 shrink-0 rounded-full" style={{ background: colorOf(e) }} aria-hidden />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-1.5 type-body font-medium">
-                          <span className="truncate">{e.title}</span>
-                          {remindersFor(items, e.id).length > 0 && (
-                            <Bell className="size-3 shrink-0 text-muted-foreground" aria-label="Reminder set" />
-                          )}
-                        </span>
-                        <span className="flex items-center gap-1 truncate type-subhead text-muted-foreground">
-                          {timeRange(e)}
-                          {e.location && (
-                            <>
-                              <span className="text-faint">·</span>
-                              <MapPin className="size-3 shrink-0" />
-                              <span className="truncate">{e.location}</span>
-                            </>
-                          )}
-                        </span>
-                      </span>
-                      <span className="hidden truncate type-footnote text-faint sm:block">{e.calendar}</span>
-                    </button>
-                  </EventMenu>
-                ))}
               </Grouped>
             </section>
           ))}

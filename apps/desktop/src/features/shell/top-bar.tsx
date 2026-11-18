@@ -17,6 +17,7 @@ export type SettingsPage =
   | "general"
   | "personality"
   | "connections"
+  | "email"
   | "models"
   | "voice"
   | "memory"

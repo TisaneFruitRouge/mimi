@@ -1,3 +1,4 @@
+import { DATE_LOCALE } from "@/lib/dates";
 import { useState } from "react";
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, UserX } from "lucide-react";
@@ -76,12 +77,15 @@ export function DeletePersonDialog({
   onClose,
   onDeleted,
   onRestored,
+  onCloseAutoFocus,
 }: {
   person: Doomed | null;
   onClose: () => void;
   /** Called once they're gone, before the list refetches. */
   onDeleted: (id: string) => void;
   onRestored: (id: string) => void;
+  /** Where focus goes once the dialog has closed. */
+  onCloseAutoFocus?: (e: Event) => void;
 }) {
   const qc = useQueryClient();
   const assistant = useAssistantName();
@@ -122,9 +126,9 @@ export function DeletePersonDialog({
 
   return (
     <AlertDialog open={!!person} onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent>
+      <AlertDialogContent onCloseAutoFocus={onCloseAutoFocus}>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {name}?</AlertDialogTitle>
+          <AlertDialogTitle className="break-words">Delete {name}?</AlertDialogTitle>
           <AlertDialogDescription>
             {consequences(name, person ? details.data : undefined, assistant, !!access.data?.enabled)}
           </AlertDialogDescription>
@@ -141,7 +145,7 @@ export function DeletePersonDialog({
 }
 
 const shortDate = (ms: number) =>
-  new Date(ms).toLocaleDateString([], {
+  new Date(ms).toLocaleDateString(DATE_LOCALE, {
     day: "numeric",
     month: "short",
     year: new Date(ms).getFullYear() === new Date().getFullYear() ? undefined : "numeric",
@@ -152,10 +156,13 @@ export function RemovedContactsDialog({
   open,
   onOpenChange,
   onRestored,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onRestored: (id: string) => void;
+  /** Where focus goes once the dialog has closed. */
+  onCloseAutoFocus?: (e: Event) => void;
 }) {
   const removed = useQuery({ queryKey: keys.removedPeople, queryFn: api.removedPeople, enabled: open });
   const [busy, setBusy] = useState<string | null>(null);
@@ -172,9 +179,9 @@ export function RemovedContactsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-5 bg-canvas sm:max-w-[520px]">
+      <DialogContent className="gap-5 sm:max-w-[520px]" onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
-          <DialogTitle className="type-title">Removed contacts</DialogTitle>
+          <DialogTitle>Removed contacts</DialogTitle>
           <DialogDescription>
             People you deleted from Mimi. Your address books and email still have them; bring
             someone back to see them here again.
