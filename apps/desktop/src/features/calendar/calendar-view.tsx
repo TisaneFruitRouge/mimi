@@ -979,7 +979,7 @@ function DayColumn({
               // (when it doesn't fit under the title it wraps out of sight). Clipped, not
               // scrollable, so the title can stick to the top of the grid while a long
               // event (or one that began the day before) is scrolled.
-              className="absolute flex flex-col flex-wrap content-start gap-x-3 overflow-clip rounded-[7px] border-l-[3px] px-1.5 py-[3px] text-left transition-[filter] hover:brightness-[0.97] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:outline-none"
+              className="@container absolute flex flex-col flex-wrap content-start gap-x-3 overflow-clip rounded-[7px] border-l-[3px] px-1.5 py-[3px] text-left transition-[filter] hover:brightness-[0.97] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring/45 focus-visible:outline-none"
               style={{
                 ...tint(colorOf(e)),
                 top: (p.top / 60) * HOUR + 1,
@@ -988,11 +988,14 @@ function DayColumn({
                 width: `calc(${100 / p.columns}% - 4px)`,
               }}
             >
-              <span className="sticky top-[3px] flex w-full items-start gap-1 bg-inherit text-[12px] leading-[15px] font-semibold">
+              {/* Above the time line, which its opacity would otherwise paint over a stuck title. */}
+              <span className="sticky top-[3px] z-[1] flex w-full items-start gap-1 bg-inherit text-[12px] leading-[15px] font-semibold">
                 <span
                   // Words stay whole: in a narrow column a word too long for the line ends in
                   // "…" rather than being spelled out a few letters per line or cut mid-letter.
-                  className={lines > 1 ? "min-w-0 flex-1 overflow-hidden" : "truncate"}
+                  // A very narrow block gets one line with one "…": several shortened words
+                  // in a row ("Quar… plan… work…") read worse than a cut title.
+                  className={lines > 1 ? "min-w-0 flex-1 overflow-hidden @max-[64px]:block! @max-[64px]:truncate" : "truncate"}
                   style={
                     lines > 1
                       ? { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines }
@@ -1003,7 +1006,7 @@ function DayColumn({
                     ? e.title.split(/\s+/).map((word, i) => (
                         <Fragment key={i}>
                           {i > 0 && " "}
-                          <span className="inline-block max-w-full truncate align-top">{word}</span>
+                          <span className="inline-block max-w-full truncate align-top @max-[64px]:inline">{word}</span>
                         </Fragment>
                       ))
                     : e.title}

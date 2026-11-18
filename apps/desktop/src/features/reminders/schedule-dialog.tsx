@@ -337,7 +337,7 @@ function WhenFields({ when: w, set }: { when: When; set: (patch: Partial<When>) 
             value={w.date}
             min={localDate(new Date())}
             onChange={(v) => set({ date: v })}
-            className="w-48"
+            className="min-w-0 flex-1"
           />
           {time}
         </div>
@@ -390,7 +390,7 @@ function WhenFields({ when: w, set }: { when: When; set: (patch: Partial<When>) 
       )}
       {w.repeat === "yearly" && (
         <div className="flex gap-2">
-          <DateField aria-label="Date" value={w.date} onChange={(v) => set({ date: v })} className="w-48" />
+          <DateField aria-label="Date" value={w.date} onChange={(v) => set({ date: v })} className="min-w-0 flex-1" />
           {time}
         </div>
       )}

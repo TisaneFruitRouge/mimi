@@ -459,6 +459,7 @@ export function MailView({
 
   const compose = () => {
     setSelected(null);
+    setOpenDraft(null);
     setComposing(
       sign({
         connection_id: null,
@@ -723,6 +724,7 @@ export function MailView({
               <Compose
                 key={composing.draft_id}
                 draft={composing}
+                saved={openDraft !== null}
                 onChange={setComposing}
                 onClose={() => {
                   setComposing(null);
@@ -2206,10 +2208,13 @@ function ReplyBox({
 
 function Compose({
   draft,
+  saved,
   onChange,
   onClose,
 }: {
   draft: MailDraft;
+  /** Opened from Drafts, rather than just started. */
+  saved: boolean;
   onChange: (d: MailDraft) => void;
   onClose: () => void;
 }) {
@@ -2219,7 +2224,7 @@ function Compose({
   return (
     <div className="h-full overflow-y-auto" onScroll={onScroll}>
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-5 px-6 pt-[74px] pb-20">
-        <h1 className="type-title">{draft.subject.startsWith("Fwd:") ? "Forward" : "New message"}</h1>
+        <h1 className="type-title">{draft.subject.startsWith("Fwd:") ? "Forward" : saved ? "Draft" : "New message"}</h1>
         {draft.forward_of !== null && (
           <p className="-mt-2 flex items-center gap-1.5 type-subhead text-muted-foreground">
             <Paperclip className="size-3.5" /> The original's attachments go along.

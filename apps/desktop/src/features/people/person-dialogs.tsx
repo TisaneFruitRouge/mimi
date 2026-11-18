@@ -395,6 +395,7 @@ export function AddPersonDialog({
               ))}
             </div>
           )}
+          <span className="-mb-1.5 type-callout font-medium">How to reach them</span>
           <HandleForm
             autoFocus={false}
             // Not "Add": that's what the dialog's own button does, to the person.
