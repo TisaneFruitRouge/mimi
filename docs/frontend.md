@@ -210,4 +210,8 @@ Settings › Appearance (`#/settings/appearance`) is also per viewer. The app an
 each remember their theme, mode, accent and background strength in `mimi.appearance`.
 Tabs on the same origin pick up changes via the storage event. A blocked store keeps
 the choice in memory for the session. Unknown or invalid choices fall back to defaults.
+Earlier landscape choices map to the nearest abstract palette on read, preserving
+the mode, accent and strength. Choosing a swatch saves immediately. Preview lets
+the viewer compare full-size backgrounds with the arrows and adjust the strength
+before saving with Use theme. Escape or Cancel discards the preview.
 See [Design system](design-system.md#colours) for the palettes and artwork.

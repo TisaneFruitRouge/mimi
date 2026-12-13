@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 
-import { Landscape } from "./landscape";
+import { Wallpaper } from "./wallpaper";
 import { accents, defaults, parseAppearance, themes, type Appearance, type Scheme } from "./themes";
 
 const storageKey = "mimi.appearance";
@@ -72,9 +72,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppearanceContext.Provider value={{ settings, scheme, change }}>
-      {theme !== "classic" && (
+      {theme !== "classic" && strength > 0 && (
         <div className="wallpaper" aria-hidden style={{ opacity: strength / 100 }}>
-          <Landscape theme={theme} scheme={scheme} />
+          <Wallpaper theme={theme} scheme={scheme} />
         </div>
       )}
       {children}

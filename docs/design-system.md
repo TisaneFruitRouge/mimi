@@ -60,17 +60,21 @@ be visible. Locality itself comes from the model source; see [Models](models.md)
 
 ## Colours
 
-Settings › Appearance offers seven illustrated themes and Classic, the quiet original.
-Each has light and dark palettes. The default is Alpine with System mode, automatic
-accent and 70% background strength. System follows the operating system as it changes.
-The accent can be overridden across themes. At zero strength the drawing disappears
-and the palette stays. Classic always has a plain background.
+Settings › Appearance offers seven abstract themes (Opal, Tide, Ember, Silk,
+Aurora, Canopy and Prism) and Classic. Each pairs a light and a dark palette.
+The default is Opal with System mode, automatic accent and 70% background strength.
+System follows the operating system as it changes. The accent can be overridden
+across themes. At zero strength the artwork disappears and the palette stays.
+Classic always has a plain background.
 
-- `features/appearance/themes.ts` defines the surfaces, text, illustration colours and
-  suggested accent. Each accent pairs a bright control fill with a darker text colour.
-- `Landscape` draws each theme locally in SVG. The same drawing appears in the picker.
-  Keep the visual detail away from text. The artwork is strongest around the edges of a
-  new chat, subdued on reading screens and fixed while the page scrolls.
+- `features/appearance/themes.ts` defines the surfaces, text and suggested accent.
+  Each accent pairs a bright control fill with a darker text colour.
+- `Wallpaper` uses locally bundled WebP artwork. Each theme and mode has a 2560 × 1600
+  image in `features/appearance/artwork/` and a 416 × 260 version in `artwork/previews/`
+  for the gallery. Keep both in sync. The app decodes full-size artwork only for
+  the active wallpaper or an open preview. It stays still while the page scrolls.
+- On a new chat the light and folds frame the greeting. Starter cards have a
+  translucent surface. On reading screens a softer wash keeps the focus on text.
 - `AppearanceProvider` sets the root palette, `data-theme` and `.dark` before React's
   first paint. `index.css` derives the tokens below, with Tailwind names in `@theme`.
   Use these for all app surfaces, including portals.

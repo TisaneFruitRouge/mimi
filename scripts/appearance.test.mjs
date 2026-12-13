@@ -1,6 +1,7 @@
 // Run with node --experimental-strip-types --test scripts/appearance.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 
 import { accents, defaults, parseAppearance, themes } from "../apps/desktop/src/features/appearance/themes.ts";
 
@@ -50,6 +51,30 @@ test("all themes support small text and every accent override in either mode", (
           assert.ok(contrast(link, background) >= 4.5, `${theme.name} ${mode} ${accent} on ${background}`);
         }
       }
+    }
+  }
+});
+
+test("saved landscapes retain mode, accent and intensity with their new artwork", () => {
+  for (const [previous, theme] of Object.entries({
+    alpine: "opal", coast: "tide", dunes: "ember", blossom: "silk", orchard: "canopy", skyline: "prism",
+  })) {
+    const saved = { theme: previous, mode: "dark", accent: "coral", strength: 45 };
+    assert.deepEqual(parseAppearance(JSON.stringify(saved)), { ...saved, theme });
+  }
+});
+
+test("every abstract theme has local artwork and a smaller gallery image for both modes", () => {
+  const base = new URL("../apps/desktop/src/features/appearance/artwork/", import.meta.url);
+  for (const theme of Object.keys(themes)) {
+    if (theme === "classic") continue;
+    for (const mode of ["light", "dark"]) {
+      const file = `${theme}-${mode}.webp`;
+      const full = readFileSync(new URL(file, base));
+      const preview = readFileSync(new URL(`previews/${file}`, base));
+      assert.equal(full.toString("ascii", 8, 12), "WEBP");
+      assert.equal(preview.toString("ascii", 8, 12), "WEBP");
+      assert.ok(preview.length < full.length, file);
     }
   }
 });

@@ -152,26 +152,37 @@
     --shadow-float: 0 0 0 1px rgb(255 255 255 / 0.12), 0 16px 48px -8px rgb(0 0 0 / 0.55);
 }
 
-/* Keep the drawing still as pages scroll. In reading views only a faint wash
- * reaches the text. The empty chat leaves the lower landscape in full view. */
+/* Keep the centre calm behind the greeting. Let colour reach the edges of
+ * reading views, with enough canvas behind text even at maximum strength. */
 .wallpaper {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  mask-image: radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0.04) 30%, rgb(0 0 0 / 0.24));
+  mask-image: radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0.045) 23%, rgb(0 0 0 / 0.32));
 }
 
 body:has(.empty-chat) .wallpaper {
-  mask-image: radial-gradient(ellipse 49% 53% at 50% 40%, transparent 10%, rgb(0 0 0 / 0.14) 42%, #000 100%);
+  mask-image: radial-gradient(ellipse 52% 64% at 50% 40%, rgb(0 0 0 / 0.10) 8%, rgb(0 0 0 / 0.36) 34%, #000 84%);
 }
 
-/* Soften the sky behind the title bar, even at full strength. */
 .wallpaper::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(var(--canvas), transparent 118px);
+  background: linear-gradient(
+    color-mix(in srgb, var(--canvas) 90%, transparent),
+    color-mix(in srgb, var(--canvas) 72%, transparent) 38px,
+    color-mix(in srgb, var(--canvas) 12%, transparent) 115px,
+    transparent 168px
+  );
+}
+
+body:has(.wallpaper) .empty-chat .surface {
+  background: color-mix(in srgb, var(--background) 83%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), var(--shadow-card);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 
 .strength {
