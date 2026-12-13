@@ -180,6 +180,9 @@ API).
 `features/mail/mail-view.tsx`, with props `{ onSection, onAsk, onOpenPerson }`. The
 email feature owns that file; see [Email](email.md).
 
+- The conversation list and reader use the same initials for a sender. The reader’s
+  toolbar has reply, forward and view controls. Each message has an expandable
+  address list (`features/mail/message-header.tsx`). See [Showing mail](email.md#showing-mail).
 - Several conversations are chosen as in the People list (⌘/Ctrl-click, Shift-click) and
   acted on together (`features/mail/selection.tsx`).
 - Drafts are saved as they're written (`useDraftAutosave` in `features/mail/drafts.tsx`,

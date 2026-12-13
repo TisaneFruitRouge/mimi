@@ -684,7 +684,7 @@ fn collect_blocks(node: &Handle, out: &mut Vec<Block>) {
     let mut line = String::new();
     for child in node.children.borrow().iter() {
         match &child.data {
-            NodeData::Text { contents } => push_text(&mut line, &contents.borrow()),
+            NodeData::Text { contents } => push_text(&mut line, &contents.borrow(), false),
             NodeData::Element { .. } => {
                 let name = element_name(child).unwrap_or_default();
                 if is_inline(name) {
@@ -815,7 +815,7 @@ fn inline_of(node: &Handle) -> String {
 fn inline_children(node: &Handle, out: &mut String, in_link: bool) {
     for child in node.children.borrow().iter() {
         match &child.data {
-            NodeData::Text { contents } => push_text(out, &contents.borrow()),
+            NodeData::Text { contents } => push_text(out, &contents.borrow(), in_link),
             NodeData::Element { .. } => inline(child, out, in_link),
             _ => {}
         }
@@ -844,7 +844,7 @@ fn inline(node: &Handle, out: &mut String, in_link: bool) {
         "img" => {
             // A picture that is a link keeps its alt text, so the link can be seen.
             if in_link && let Some(alt) = attribute(node, "alt") {
-                push_text(out, &alt);
+                push_text(out, &alt, true);
             }
         }
         "a" if !in_link => {
@@ -856,7 +856,7 @@ fn inline(node: &Handle, out: &mut String, in_link: bool) {
                     let href = link_target(&href);
                     space_before(out);
                     if text.is_empty() {
-                        out.push_str(&format!("<{href}>"));
+                        out.push_str(&href);
                     } else {
                         out.push_str(&format!("[{text}]({href})"));
                     }
@@ -886,11 +886,11 @@ fn wrap(node: &Handle, out: &mut String, mark: &str, in_link: bool) {
     inline_children(node, &mut inner, in_link);
     let core = inner.trim();
     if core.is_empty() {
-        push_text(out, &inner);
+        push_text(out, &inner, in_link);
         return;
     }
     if inner.starts_with(char::is_whitespace) {
-        push_text(out, " ");
+        push_text(out, " ", in_link);
     }
     out.push_str(mark);
     out.push_str(core);
@@ -935,12 +935,17 @@ fn link_target(href: &str) -> String {
 
 /// Text as it reads in HTML: runs of spaces and line breaks are one space. Web
 /// addresses become links; everything else is escaped.
-fn push_text(out: &mut String, text: &str) {
+fn push_text(out: &mut String, text: &str, in_link: bool) {
     for (i, word) in text.split(|c: char| c.is_whitespace()).enumerate() {
         if i > 0 && !out.is_empty() && !out.ends_with([' ', '\n']) {
             out.push(' ');
         }
-        push_word(out, word);
+        // Autolinks inside a label break the outer link, often pointing at a different URL.
+        if in_link {
+            escape(out, word);
+        } else {
+            push_word(out, word);
+        }
     }
 }
 
@@ -1110,7 +1115,7 @@ pub fn text_to_markdown(text: &str) -> String {
         }
         let indent = rest.len() - rest.trim_start().len();
         let mut escaped = String::new();
-        push_text(&mut escaped, rest.trim());
+        push_text(&mut escaped, rest.trim(), false);
         out.push(format!(
             "{prefix}{}{}",
             "\u{a0}".repeat(indent),
@@ -1345,6 +1350,18 @@ mod tests {
         }
         assert!(!md.contains("javascript"), "{md}");
         assert!(!md.contains("cdn.example"), "{md}");
+    }
+
+    #[test]
+    fn link_labels_are_never_nested_links() {
+        let html = stored(
+            r#"<a href="https://example.com/target"><b>https://example.org/a_b</b></a>
+               <a href="https://example.com/photo"><img src="https://example.com/a.png"></a>"#,
+        );
+        assert_eq!(
+            to_markdown(&html),
+            r"[**https://example.org/a\_b**](<https://example.com/target>) <https://example.com/photo>"
+        );
     }
 
     #[test]

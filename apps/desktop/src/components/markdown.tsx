@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "cn";
@@ -10,7 +10,15 @@ import { openExternal } from "@/lib/transport";
  * rather than navigating the app's own view. `compact` fits it in a card's row (callout
  * size, no outer margins).
  */
-export const Markdown = memo(function Markdown({ children, compact = false }: { children: string; compact?: boolean }) {
+export const Markdown = memo(function Markdown({
+  children,
+  compact = false,
+  linkLabel,
+}: {
+  children: string;
+  compact?: boolean;
+  linkLabel?: (href: string, label: ReactNode) => ReactNode;
+}) {
   return (
     <div
       className={cn(
@@ -24,13 +32,14 @@ export const Markdown = memo(function Markdown({ children, compact = false }: { 
           a: ({ href, children }) => (
             <a
               href={href}
+              title={linkLabel ? href : undefined}
               onClick={(e) => {
                 e.preventDefault();
                 if (href) openExternal(href);
               }}
               className="cursor-pointer"
             >
-              {children}
+              {href && linkLabel ? linkLabel(href, children) : children}
             </a>
           ),
           // A wide table scrolls on its own instead of widening the whole thread.

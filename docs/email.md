@@ -222,8 +222,13 @@ find older mail; the server can.
 
 - `mail_threads`: subject, last activity, category, summary, `sorted_at`.
 - `mail_messages`: per mailbox and UID: headers, plain-text body, snippet, flags,
-  attachment names and whether they're all known (`files_known`, migration 0035); with
+  attachment names and whether they're all known (`files_known`, migration 0035), with
   `mail_fts` for search.
+  Migration 0036 adds `bcc_json` for the Bcc header on the copy actually synced,
+  usually in Sent. Previously saved messages default to an empty list. There is no
+  extra server fetch and no attempt to infer other blind recipients. The reader
+  gets these addresses through `MailMessage.bcc`. They stay out of participants,
+  correspondence, model input, Reply all and forwarded headers.
 - `mail_sync`: UIDVALIDITY and high-water mark per mailbox.
 - `mail_thread_ids` (migration 0016): thread ids are never reused, so a stale id can't
   reach another conversation.
@@ -480,13 +485,21 @@ launch) and opens it with the system's app. Programs and scripts
 ## Showing mail
 
 `mail/render.rs`, `mail/images.rs`, migration 0018. The Mail panel shows a message three
-ways, chosen per viewer (Text · Formatted · Original, kept in localStorage, default
-Original):
+ways. The toolbar menu remembers each viewer’s choice in localStorage and defaults
+to Original. Messages without HTML use Formatted in its place.
 
 - **Text**: the plain-text body, never linkified.
 - **Formatted**: Markdown the daemon makes from the HTML (or the text), with everything
   the sender wrote escaped.
 - **Original**: the email's own HTML, made safe.
+
+In Formatted and Original, long bare web links can be shortened to their host and
+a short filename. The link still points to the full destination, shown on hover
+and used by Copy link address. Formatted escapes link labels even when they are
+URLs themselves. A blocked image with a description shows the description in
+place of the image. An image-only link without a description gets a visible label.
+Original reflows wide newsletter tables to fit the reader before scaling the layout.
+The frame can reuse the app’s loaded font without requesting fonts from the sender.
 
 None of it ever reaches a model: models, tools, triage and mentions read only the
 plain-text `body`.
@@ -984,7 +997,12 @@ notification publishes `open_mail`.
   row reads "To …". In a narrow window the title's menu lists the same views with the
   same counts, and ticks the one on show.
 - `flag.tsx`: flagging (`useFlagThread`, the row's star); see [Flags](#flags).
-- `message-body.tsx`: how a message is shown (Text · Formatted · Original).
+- `message-header.tsx` shows the sender and address, date, and separate To, Cc and
+  Bcc groups when present. Expand the recipients to see the full names and addresses,
+  copy an address or check the complete date.
+- `message-body.tsx` handles Text, Formatted and Original. The newest message opens
+  in full. Earlier messages have one-line previews, with a disclosure for older
+  history in long conversations.
 - `older-mail.tsx`: "Search older mail" under search results, and what the servers found.
 - `draft-editor.tsx`: the draft editor; `draft-attachments.tsx`, its files;
   `body-editor.tsx` and `mail-text.ts`, its formatted text. To, Cc and Bcc are chips

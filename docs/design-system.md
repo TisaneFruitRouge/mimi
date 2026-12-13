@@ -194,6 +194,10 @@ between a section label and its content, 12px grid gaps.
   clears the bar) and the detail as a normal `Page` beside it.
 - Lists in a column are arrow-key navigable (`role="listbox"` / sidebar `nav`), with the
   selection shown with a neutral fill.
+- **Mail** uses `PersonAvatar` keyed by address, a two-line preview, and a blue dot
+  for unread conversations. The subject can use the full reader width. A hairline
+  separates sender and recipient details from the body. Underlined blue links and
+  the same paragraph spacing carry across Formatted and unstyled Original mail.
 - **Calendar**: colours come from the daemon (`CalendarInfo.color`: the server's own,
   else a stable palette pick; see [Calendar](calendar.md)). Events are drawn as a tint of
   that colour with a 3px left bar; the "now" line and today's date are red (#ff3b30), as

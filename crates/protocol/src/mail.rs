@@ -121,6 +121,9 @@ pub struct MailMessage {
     pub from: MailAddress,
     pub to: Vec<MailAddress>,
     pub cc: Vec<MailAddress>,
+    /// Blind copies on this copy of the message. Display only, never reply recipients.
+    #[serde(default)]
+    pub bcc: Vec<MailAddress>,
     #[ts(type = "number")]
     pub date: i64,
     /// Plain text. HTML mail is converted, with hidden text removed.

@@ -8,6 +8,7 @@ import {
   BadgeAlert,
   Check,
   ChevronDown,
+  ChevronRight,
   CircleAlert,
   Clock,
   Copy,
@@ -48,6 +49,7 @@ import type { MailMessage } from "@/bindings/MailMessage";
 import type { MailOverview } from "@/bindings/MailOverview";
 import type { MailThread } from "@/bindings/MailThread";
 import type { MailThreadDetail } from "@/bindings/MailThreadDetail";
+import { PersonAvatar } from "@/components/people";
 import { LocalityBadge } from "@/components/locality-badge";
 import { IconTile, Pill } from "@/components/page";
 import { Button } from "@/components/ui/button";
@@ -88,6 +90,7 @@ import { FolderGlyph, iconOf } from "@/features/mail/folder-looks";
 import { AddToFolder, FolderChips, FolderHeader, FolderList } from "@/features/mail/folders";
 import { OlderMail } from "@/features/mail/older-mail";
 import { clock, listDate } from "@/features/reminders/time";
+import { MessageHeader } from "@/features/mail/message-header";
 import { type FrameContext, MailModeSwitch, MessageBody } from "@/features/mail/message-body";
 import { UnsubscribeButton } from "@/features/mail/unsubscribe";
 import {
@@ -1216,7 +1219,7 @@ function ThreadList({
   const current = viewOf(view);
 
   return (
-    <div className="flex h-full w-[360px] shrink-0 flex-col pt-[72px] shadow-[inset_-0.5px_0_var(--separator)] max-lg:w-[320px]">
+    <div className="flex h-full w-[320px] shrink-0 flex-col bg-background/45 pt-[72px] shadow-[inset_-0.5px_0_var(--separator)] xl:w-[360px]">
       <div className="mb-2.5 shrink-0 px-4">{title(searching ? "Search" : (folder?.name ?? current.label))}</div>
       {folder && !searching && <FolderHeader folder={folder} overview={overview} onDeleted={onLeaveFolder} />}
       {scopeLabel && !searching && (
@@ -1392,10 +1395,10 @@ function ThreadMenu({
     <ContextMenu>
       {/* A plain element: the row component doesn't pass the trigger's handlers on. */}
       <ContextMenuTrigger asChild>
-        <div className="group/row relative flex flex-col">
+        <div className="group/row relative flex shrink-0 flex-col">
           {children}
           {/* The row's star, beside it rather than in it: a button can't hold a button. */}
-          <RowFlag thread={t} className="absolute top-[34px] left-[3px]" />
+          <RowFlag thread={t} className="absolute top-[49px] left-[18px]" />
         </div>
       </ContextMenuTrigger>
       {bulk && <ContextMenuContent className="w-[230px]">{bulk}</ContextMenuContent>}
@@ -1500,6 +1503,12 @@ function ThreadRow({
     : showCategory && t.category
       ? categoryPill[t.category]
       : undefined;
+  const person = t.participants[0];
+  // Newsletters often repeat the subject as their first heading.
+  const body = t.automated && t.subject && t.snippet.startsWith(t.subject + " ")
+    ? t.snippet.slice(t.subject.length + 1)
+    : t.snippet;
+  const preview = t.summary || previewText(body);
   return (
     <button
       data-id={t.id}
@@ -1508,39 +1517,41 @@ function ThreadRow({
       tabIndex={focusable ? 0 : -1}
       onClick={onClick}
       className={cn(
-        "relative flex flex-col gap-0.5 rounded-[10px] py-2.5 pr-3 pl-6 text-left transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/45",
+        "relative flex gap-3 rounded-[14px] p-3 text-left transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring/45",
         active ? "bg-[rgb(118_118_128/0.14)]" : "hover:bg-[rgb(118_118_128/0.07)]",
       )}
     >
-      {t.unread && <span className="absolute top-[15px] left-2.5 size-2 rounded-full bg-[#0a84ff]" aria-label="Unread" />}
-      <span className="flex items-baseline gap-2">
-        <span className={cn("min-w-0 flex-1 truncate type-callout", t.unread ? "font-semibold" : "font-medium")}>
-          {who(t, sent)}
-          {t.message_count > 1 && <span className="ml-1.5 font-normal text-faint tabular-nums">{t.message_count}</span>}
-        </span>
-        <span className="shrink-0 type-footnote text-faint tabular-nums">{listDate(t.last_at)}</span>
+      <span className="relative mt-0.5 flex self-start">
+        <PersonAvatar id={person?.email ?? ""} name={person ? nameOf(person) : "You"} />
+        {t.unread && <span className="absolute -top-0.5 -left-0.5 size-2.5 rounded-full bg-[#0a84ff] ring-2 ring-background" aria-label="Unread" />}
       </span>
-      <span className="flex items-center gap-1.5">
-        {/* The subject keeps half the line: the address tag shortens first. */}
-        <span className="min-w-[50%] flex-1 truncate type-subhead">{t.subject || "(no subject)"}</span>
-        {showAddress && t.received_on && !t.last_from_me && (
-          <span title={`Received on ${t.received_on}`} className="flex min-w-0 shrink">
-            <Pill className="h-[18px] max-w-[130px] min-w-0 shrink bg-fill px-2 text-[11px] text-muted-foreground">
-              <span className="truncate">{t.received_on}</span>
-            </Pill>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex items-baseline gap-1.5">
+          <bdi className={cn("truncate type-body", t.unread ? "font-bold" : "font-semibold")}>{who(t, sent)}</bdi>
+          {t.message_count > 1 && (
+            <span className="rounded-full bg-fill px-1.5 type-footnote font-medium text-muted-foreground tabular-nums">
+              {t.message_count}
+            </span>
+          )}
+          <span className="ml-auto shrink-0 type-footnote text-faint tabular-nums">{listDate(t.last_at)}</span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <bdi className={cn("min-w-0 flex-1 truncate type-callout", t.unread ? "font-semibold" : "font-medium")}>
+            {t.subject || "(no subject)"}
+          </bdi>
+          {draft && <Pill className="h-[18px] bg-fill px-2 type-footnote text-muted-foreground">Draft</Pill>}
+          {pill && <Pill className={cn("h-[18px] px-2 type-footnote", pill.className)}>{pill.label}</Pill>}
+        </span>
+        {preview && (
+          <span className="line-clamp-2 type-subhead [overflow-wrap:anywhere] text-muted-foreground">
+            {t.summary && <Sparkles className="mr-1 inline size-3 -translate-y-px" aria-label="Summary" />}
+            <bdi>{preview}</bdi>
           </span>
         )}
-        {draft && <Pill className="h-[18px] bg-fill px-2 text-[11px] text-muted-foreground">Draft</Pill>}
-        {pill && <Pill className={cn("h-[18px] px-2 text-[11px]", pill.className)}>{pill.label}</Pill>}
-      </span>
-      <span className="line-clamp-2 type-subhead text-muted-foreground">
-        {t.summary ? (
-          <>
-            <Sparkles className="mr-1 inline size-3 -translate-y-px text-faint" aria-label="Summary" />
-            {t.summary}
-          </>
-        ) : (
-          t.snippet
+        {showAddress && t.received_on && !t.last_from_me && (
+          <span title={`Received on ${t.received_on}`} className="mt-1 max-w-full self-start truncate rounded-full bg-fill px-2 type-footnote text-muted-foreground">
+            {t.received_on}
+          </span>
         )}
       </span>
     </button>
@@ -1731,55 +1742,70 @@ function Reader({
 
   return (
     <div className="h-full overflow-y-auto" onScroll={onScroll}>
-      <div className="@container mx-auto flex w-full max-w-[760px] flex-col gap-5 px-6 pt-[74px] pb-20">
-        {/* The title with the view switch beside it; in a narrow reader the switch goes
-            under the actions, on a line of its own. The actions wrap among themselves. */}
-        <header className="grid grid-cols-1 gap-3 @xl:grid-cols-[minmax(0,1fr)_auto] @xl:gap-x-4">
+      <div className="@container mx-auto flex w-full max-w-[800px] flex-col gap-4 px-4 pt-[74px] pb-20 xl:px-7">
+        <header className="flex flex-col gap-3">
           <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="type-title break-words">{t.subject || "(no subject)"}</h1>
+            <h1 className="type-title [overflow-wrap:anywhere]">{t.subject || "(no subject)"}</h1>
             {showAddress && t.received_on && !mainAddresses.has(t.received_on.toLowerCase()) && (
-              <p className="flex items-center gap-1 type-subhead text-muted-foreground">
+              <p className="flex items-center gap-1 type-subhead [overflow-wrap:anywhere] text-muted-foreground">
                 <AtSign className="size-3.5" /> Received on {t.received_on}
               </p>
             )}
             <FolderChips thread={t.id} ids={t.folders} folders={overview.folders} />
           </div>
-          <div className="order-3 justify-self-start @xl:order-none @xl:-mt-0.5 @xl:justify-self-end">
-            <MailModeSwitch original={d.messages.some((m) => m.has_html !== false)} />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 @xl:col-span-2">
-            <Button variant="secondary" size="sm" onClick={startReply} disabled={!!reply}>
-              <Reply /> Reply
+          <div className="flex flex-wrap items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={startReply}
+              disabled={!!reply}
+              aria-label="Reply"
+              title="Reply"
+              className="@max-md:size-8 @max-md:px-0"
+            >
+              <Reply /> <span className="hidden @md:inline">Reply</span>
             </Button>
-            <Button variant="secondary" size="sm" onClick={summarize} disabled={summarizing}>
-              {summarizing ? <Loader2 className="animate-spin" /> : <Sparkles />} Summarize
-            </Button>
-            {onArchive && (
-              <Button variant="secondary" size="sm" onClick={onArchive}>
-                <Archive /> Archive
-              </Button>
+            {replyAll && (
+              <IconButton label="Reply all" onClick={() => startWith(replyAll)} disabled={!!reply}>
+                <ReplyAll />
+              </IconButton>
             )}
-            <Button variant="secondary" size="sm" aria-pressed={t.flagged} onClick={() => void flag(id, !t.flagged)}>
-              <FlagStar flagged={t.flagged} /> {t.flagged ? "Flagged" : "Flag"}
+            <IconButton label="Forward" onClick={() => onForward(forwardOf(d))}>
+              <Forward />
+            </IconButton>
+            <span className="mx-1 hidden h-4 w-px bg-separator @md:block" />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={summarize}
+              disabled={summarizing}
+              aria-label="Summarize"
+              title="Summarize"
+              className="@max-lg:size-8 @max-lg:px-0"
+            >
+              {summarizing ? <Loader2 className="animate-spin" /> : <Sparkles />}
+              <span className="hidden @lg:inline">Summarize</span>
             </Button>
             <UnsubscribeButton thread={t.id} onArchived={onGone} />
+            <span className="ml-auto" />
+            <MailModeSwitch original={d.messages.some((m) => m.has_html !== false)} />
+            {onArchive && (
+              <IconButton label="Archive" onClick={onArchive}>
+                <Archive />
+              </IconButton>
+            )}
+            <IconButton label={t.flagged ? "Remove flag" : "Flag"} onClick={() => void flag(id, !t.flagged)}>
+              <FlagStar flagged={t.flagged} />
+            </IconButton>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon-sm" aria-label="More" className="rounded-full text-muted-foreground">
                   <MoreHorizontal />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
+              <DropdownMenuContent align="end">
                 <DropdownMenuItem onSelect={onToggleRead}>
                   {t.unread ? <MailOpen /> : <Mail />} {t.unread ? "Mark as read" : "Mark as unread"}
-                </DropdownMenuItem>
-                {replyAll && (
-                  <DropdownMenuItem onSelect={() => startWith(replyAll)}>
-                    <ReplyAll /> Reply all
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onSelect={() => onForward(forwardOf(d))}>
-                  <Forward /> Forward
                 </DropdownMenuItem>
                 <AddToFolder thread={t.id} ids={t.folders} folders={overview.folders} />
                 <DropdownMenuSeparator />
@@ -1813,7 +1839,7 @@ function Reader({
           <div className="flex gap-3 rounded-[16px] bg-subtle px-4 py-3">
             <Sparkles className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <p className="type-callout whitespace-pre-wrap">{summary ?? t.summary}</p>
+              <p className="type-callout whitespace-pre-wrap [overflow-wrap:anywhere]">{summary ?? t.summary}</p>
               {overview.model_locality && (
                 <span className="flex items-center gap-2 type-footnote text-faint">
                   Written by your model <LocalityBadge locality={overview.model_locality} className="h-5" />
@@ -1825,6 +1851,7 @@ function Reader({
 
         <Messages
           messages={d.messages}
+          mine={mine}
           onPerson={openPerson}
           actions={{
             reply: startReply,
@@ -1852,7 +1879,8 @@ function Reader({
             onClick={startReply}
             className="surface pressable flex items-center gap-3 px-4 py-3.5 text-left type-callout text-muted-foreground"
           >
-            <Reply className="size-4" /> Reply to {t.participants[0] ? nameOf(t.participants[0]) : "this conversation"}…
+            <Reply className="size-4 shrink-0" />
+            <span className="truncate">Reply to {t.participants[0] ? nameOf(t.participants[0]) : "this conversation"}…</span>
           </button>
         )}
       </div>
@@ -1936,40 +1964,72 @@ interface MessageActions {
   askText: (text: string) => void;
 }
 
-/** The start of a folded message, in one line: its own words, not rules or quoted history. */
-function foldedPreview(body: string) {
-  return body
+/** Keep a long tracking URL from drowning out the rest of a two-line preview. */
+function previewText(text: string) {
+  return text.replace(/https?:\/\/[^\s<>]{32,}/gi, (url) => {
+    try {
+      return new URL(url).host + "…";
+    } catch {
+      return url;
+    }
+  });
+}
+
+/** Only the start of the message, without quoted history or link references. */
+function foldedPreview(m: MailMessage) {
+  const snippet = m.body
     .split("\n")
-    .filter((line) => /[\p{L}\p{N}]/u.test(line) && !line.trimStart().startsWith(">"))
+    .filter((line) => /[\p{L}\p{N}]/u.test(line) && !/^\s*(>|\[\d+\]:)/.test(line))
     .join(" ")
-    .slice(0, 200);
+    .slice(0, 200)
+    .replace(/\[([^\]]+)\]\[\d+\]/g, "$1");
+  return previewText(snippet) || m.attachments.join(", ");
 }
 
 function Messages({
   messages,
+  mine,
   onPerson,
   actions,
 }: {
   messages: MailMessage[];
+  mine: Set<string>;
   onPerson: (email: string) => void;
   actions: MessageActions;
 }) {
-  // Long threads start with the older messages folded, like mail apps.
-  const [open, setOpen] = useState<Set<number>>(() => new Set(messages.slice(-2).map((m) => m.id)));
+  // Keep the newest message in reach, even in a conversation with many replies.
+  const [history, setHistory] = useState(false);
+  const [opened, setOpened] = useState<Set<number>>(() => new Set());
+  const hidden = Math.max(0, messages.length - 3);
+  const visible = history || hidden < 2 ? messages : messages.slice(-3);
   return (
     <div className="flex flex-col gap-3">
-      {messages.map((m) =>
-        open.has(m.id) ? (
-          <MessageCard key={m.id} message={m} onPerson={onPerson} actions={actions} />
+      {hidden >= 2 && (
+        <button
+          aria-expanded={history}
+          onClick={() => setHistory(!history)}
+          className="flex items-center gap-1 self-center rounded-lg px-2 py-1 type-subhead font-medium text-muted-foreground hover:bg-fill"
+        >
+          <ChevronDown className={cn("size-3.5", history && "rotate-180")} />
+          {history ? "Hide" : "Show"} {hidden} earlier messages
+        </button>
+      )}
+      {visible.map((m) =>
+        m === messages.at(-1) || opened.has(m.id) ? (
+          <MessageCard key={m.id} message={m} mine={mine} onPerson={onPerson} actions={actions} />
         ) : (
           <button
             key={m.id}
-            onClick={() => setOpen((s) => new Set(s).add(m.id))}
-            className="surface pressable flex items-center gap-3 px-4 py-3 text-left"
+            onClick={() => setOpened((s) => new Set(s).add(m.id))}
+            className="surface pressable flex items-center gap-3 px-4 py-3 text-left @md:px-6"
           >
-            <span className="w-32 shrink-0 truncate type-callout font-medium">{m.from_me ? "You" : nameOf(m.from)}</span>
-            <span className="min-w-0 flex-1 truncate type-subhead text-muted-foreground">{foldedPreview(m.body)}</span>
+            <PersonAvatar id={m.from.email} name={m.from_me ? "You" : nameOf(m.from)} />
+            <span className="flex min-w-0 flex-1 flex-col items-baseline gap-x-3 @md:flex-row">
+              <bdi className="max-w-full truncate type-callout font-semibold @md:max-w-[40%]">{m.from_me ? "You" : nameOf(m.from)}</bdi>
+              <bdi className="min-w-0 max-w-full flex-1 truncate type-subhead text-muted-foreground">{foldedPreview(m)}</bdi>
+            </span>
             <span className="shrink-0 type-footnote text-faint">{listDate(m.date)}</span>
+            <ChevronRight className="size-3.5 shrink-0 text-faint" />
           </button>
         ),
       )}
@@ -1979,14 +2039,15 @@ function Messages({
 
 function MessageCard({
   message: m,
+  mine,
   onPerson,
   actions,
 }: {
   message: MailMessage;
+  mine: Set<string>;
   onPerson: (email: string) => void;
   actions: MessageActions;
 }) {
-  const recipients = [...m.to, ...m.cc];
   const assistant = useAssistantName();
   // What the right-click was on: a link, selected text. Set by the page's own right-clicks,
   // or by the email frame just before it hands one over.
@@ -2001,39 +2062,17 @@ function MessageCard({
           setContext({ link: a?.href ?? null, selection: selectedText() });
         }}
       >
-    <article className="surface flex flex-col gap-3 px-5 py-4">
-      <header className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          {/* A long sender wraps, and its address drops to the next line, rather than being cut. */}
-          <div className="flex flex-wrap items-baseline gap-x-2">
-            {m.from_me ? (
-              <span className="type-callout font-semibold">You</span>
-            ) : (
-              <button
-                onClick={() => onPerson(m.from.email)}
-                className="text-left [overflow-wrap:anywhere] type-callout font-semibold hover:underline"
-                title={m.from.email}
-              >
-                {nameOf(m.from)}
-              </button>
-            )}
-            {!m.from_me && m.from.name && <span className="min-w-0 truncate type-footnote text-faint">{m.from.email}</span>}
-          </div>
-          {recipients.length > 0 && (
-            <div className="truncate type-footnote text-faint">to {recipients.map(nameOf).join(", ")}</div>
+        <article className="surface flex min-w-0 flex-col gap-5 p-4 @md:p-6">
+          <MessageHeader message={m} mine={mine} date={longDate(m.date)} onPerson={onPerson} />
+          <MessageBody message={m} onFrameContext={setContext} />
+          {m.attachments.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {m.attachments.map((a, i) => (
+                <AttachmentButton key={`${a}-${i}`} message={m.id} index={i} name={a} />
+              ))}
+            </div>
           )}
-        </div>
-        <span className="shrink-0 type-footnote text-faint">{longDate(m.date)}</span>
-      </header>
-      <MessageBody message={m} onFrameContext={setContext} />
-      {m.attachments.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5">
-          {m.attachments.map((a, i) => (
-            <AttachmentButton key={`${a}-${i}`} message={m.id} index={i} name={a} />
-          ))}
-        </div>
-      )}
-    </article>
+        </article>
       </ContextMenuTrigger>
       <ContextMenuContent className="w-[230px]">
         {context.link && (

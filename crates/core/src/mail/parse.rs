@@ -17,6 +17,7 @@ pub struct Parsed {
     pub from: MailAddress,
     pub to: Vec<MailAddress>,
     pub cc: Vec<MailAddress>,
+    pub bcc: Vec<MailAddress>,
     pub subject: String,
     /// Milliseconds since the epoch, from the Date header.
     pub date: Option<i64>,
@@ -85,6 +86,7 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
         refs: ids(msg.references()),
         to: msg.to().map(addresses).unwrap_or_default(),
         cc: msg.cc().map(addresses).unwrap_or_default(),
+        bcc: msg.bcc().map(addresses).unwrap_or_default(),
         subject: msg.subject().unwrap_or("").trim().to_owned(),
         date: msg.date().map(|d| d.to_timestamp() * 1000),
         from,

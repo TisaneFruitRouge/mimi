@@ -75,9 +75,9 @@ pub fn insert(c: &Connection, m: &NewMessage) -> rusqlite::Result<Option<i64>> {
         "INSERT INTO mail_messages (connection_id, mailbox, folder, uid, thread_id, message_id,
             in_reply_to, refs, from_name, from_email, to_json, cc_json, subject, date, body,
             snippet, attachments, seen, flagged, outgoing, automated, received_on, suspicious,
-            html, files_known)
+            html, bcc_json, files_known)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-            ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)",
+            ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)",
         params![
             conn,
             m.mailbox,
@@ -105,6 +105,7 @@ pub fn insert(c: &Connection, m: &NewMessage) -> rusqlite::Result<Option<i64>> {
             // Only what's really the user's own: a From line naming them can be forged.
             p.suspicious && m.folder != "sent",
             p.html,
+            serde_json::to_string(&p.bcc).expect("addresses serialize"),
             p.attachments.is_some(),
         ],
     )?;
@@ -694,7 +695,7 @@ pub fn messages(c: &Connection, thread: i64, me: &[String]) -> rusqlite::Result<
     let mut stmt = c.prepare(
         "SELECT id, from_name, from_email, to_json, cc_json, date, body, seen, outgoing, attachments,
                 message_id, coalesce(suspicious, 0), html IS NULL, html = '',
-                files_known
+                bcc_json, files_known
          FROM mail_messages WHERE thread_id = ?1 ORDER BY date, id",
     )?;
     let rows = stmt.query_map([thread], |r| {
@@ -710,6 +711,7 @@ pub fn messages(c: &Connection, thread: i64, me: &[String]) -> rusqlite::Result<
                 },
                 to: serde_json::from_str(&r.get::<_, String>(3)?).unwrap_or_default(),
                 cc: serde_json::from_str(&r.get::<_, String>(4)?).unwrap_or_default(),
+                bcc: serde_json::from_str(&r.get::<_, String>(14)?).unwrap_or_default(),
                 date: r.get(5)?,
                 body: r.get(6)?,
                 seen: r.get(7)?,
@@ -720,7 +722,7 @@ pub fn messages(c: &Connection, thread: i64, me: &[String]) -> rusqlite::Result<
                     true => None,
                     false => Some(!r.get::<_, bool>(13)?),
                 },
-                files_known: r.get(14)?,
+                files_known: r.get(15)?,
             },
         ))
     })?;

@@ -1211,7 +1211,7 @@ async fn sending_threads_the_reply_and_files_it_in_sent() {
 async fn blind_copies_stay_blind_and_attached_files_go_as_they_are() {
     use base64::Engine;
     let fake = FakeMail::start(ME, PASSWORD).await;
-    let (state, _account) = account_without_loop(&fake).await;
+    let (state, account) = account_without_loop(&fake).await;
     let pdf = b"%PDF-1.7 not really".to_vec();
     let draft = MailDraft {
         connection_id: None,
@@ -1245,6 +1245,15 @@ async fn blind_copies_stay_blind_and_attached_files_go_as_they_are() {
         "{}",
         filed[0]
     );
+    pass(&state, &account).await;
+    let sent_thread = all_threads(&state).await.pop().unwrap();
+    assert_eq!(sent_thread.participants.len(), 1);
+    let detail = thread(&state, sent_thread.id).await.unwrap().unwrap();
+    let m = &detail.messages[0];
+    assert_eq!(m.bcc.len(), 1);
+    assert_eq!(m.bcc[0].email, "bo@example.net");
+    assert_eq!(m.bcc[0].name.as_deref(), Some("Bo"));
+    assert!(m.cc.is_empty());
     let files = parse::attachments(sent[0].data.as_bytes());
     assert_eq!(files.len(), 1);
     assert_eq!(files[0].name, "plan.pdf");
@@ -2591,6 +2600,23 @@ fn seed(fake: &FakeMail) {
         now - 8 * 3600 * 1000,
         &[],
     );
+    // A group message with a mix of names and bare addresses, and links in the body.
+    fake.deliver(
+        "INBOX",
+        "From: Maya Laurent <maya@atelier.example>\r\nTo: me@example.org, Alex Chen <alex@example.com>\r\n\
+         Cc: Nina Park <nina@example.com>, Theo Martin <theo@example.net>\r\n\
+         Subject: Saturday at the print studio\r\nMessage-ID: <studio@atelier.example>\r\n\
+         MIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n\
+         <p>Hi everyone,</p>\
+         <p>The studio is ours for the afternoon! We’ll meet at <strong>2 pm on Saturday</strong> by the blue doors on Rue des Forges. There’s a courtyard just past the café.</p>\
+         <p>I’ve put the <a href=\"https://atelier.example/visit\">directions to the studio</a> and the <a href=\"https://atelier.example/workshops/printing\">workshop notes</a> in one place.</p>\
+         <h3>What to bring</h3>\
+         <ul><li>A sketch or photo you’d like to print</li><li>An old shirt you don’t mind getting ink on</li></ul>\
+         <p>I’ll bring paper, ink and a few extra rollers. Let me know if you need a lift.</p>\
+         <p>See you Saturday,<br>Maya</p>\r\n",
+        now - 35 * 60 * 1000,
+        &["\\Seen"],
+    );
     // With an attachment, to try opening one.
     fake.deliver(
         "INBOX",
@@ -2675,7 +2701,7 @@ fn seed(fake: &FakeMail) {
             "Slides for Thursday",
             "Hi Priya,\n\nHere are the slides for Thursday. Tell me if anything is missing.",
             "sent1@example.org",
-            "",
+            "Cc: Alex Chen <alex@example.com>\r\nBcc: Nora Lindqvist <nora@example.com>\r\n",
         ),
         now - 28 * 3600 * 1000,
         &["\\Seen"],

@@ -37,12 +37,12 @@ export function UnsubscribeButton({ thread, onArchived }: { thread: number; onAr
   return (
     <>
       {o.done ? (
-        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setOpen(true)}>
-          <Check /> Unsubscribed
+        <Button variant="ghost" size="sm" className="text-muted-foreground @max-2xl:size-8 @max-2xl:px-0" title="Unsubscribed" onClick={() => setOpen(true)}>
+          <Check /> <span className="@max-2xl:sr-only">Unsubscribed</span>
         </Button>
       ) : (
-        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-          <MailX /> Unsubscribe
+        <Button variant="secondary" size="sm" className="@max-2xl:size-8 @max-2xl:px-0" title="Unsubscribe" onClick={() => setOpen(true)}>
+          <MailX /> <span className="@max-2xl:sr-only">Unsubscribe</span>
         </Button>
       )}
       <AlertDialog open={open} onOpenChange={setOpen}>

@@ -648,6 +648,7 @@ fn unreadable(raw: &[u8]) -> parse::Parsed {
         },
         to: Vec::new(),
         cc: Vec::new(),
+        bcc: Vec::new(),
         subject: String::new(),
         date: None,
         body: String::new(),

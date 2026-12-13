@@ -43,6 +43,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("migrations/0033_mail_drafts.sql"),
     include_str!("migrations/0034_devices.sql"),
     include_str!("migrations/0035_mail_files_known.sql"),
+    include_str!("migrations/0036_mail_bcc.sql"),
 ];
 
 #[derive(Debug, thiserror::Error)]

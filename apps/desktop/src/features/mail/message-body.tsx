@@ -1,12 +1,20 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ImageOff, Loader2 } from "lucide-react";
+import { BookOpen, ChevronDown, ImageOff, Loader2 } from "lucide-react";
 import { cn } from "cn";
-import { motion } from "motion/react";
 import { toast } from "sonner";
 
 import type { MailMessage } from "@/bindings/MailMessage";
 import { Markdown } from "@/components/markdown";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api, keys } from "@/lib/api";
 import { openExternal } from "@/lib/transport";
@@ -87,31 +95,36 @@ export function MailModeSwitch({ original }: { original: boolean }) {
   const [mode, setMode] = useMailMode();
   const shown = original ? modes : modes.filter((m) => m.id !== "original");
   const current = !original && mode === "original" ? "formatted" : mode;
+  const label = shown.find((m) => m.id === current)!.label;
   return (
-    <div role="radiogroup" aria-label="Show emails as" className="flex rounded-[9px] bg-fill p-[2px]">
-      {shown.map((m) => (
-        <button
-          key={m.id}
-          role="radio"
-          aria-checked={current === m.id}
-          title={m.hint}
-          onClick={() => setMode(m.id)}
-          className={cn(
-            "relative h-7 rounded-[7px] px-3 text-[13px] font-medium transition-colors",
-            current === m.id ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-          )}
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`Show emails as ${label}`}
+          title={`Show emails as ${label}`}
+          className="text-muted-foreground @max-lg:size-8 @max-lg:px-0"
         >
-          {current === m.id && (
-            <motion.span
-              layoutId="mail-mode"
-              className="absolute inset-0 rounded-[7px] bg-background shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_3px_rgb(0_0_0/0.12)]"
-              transition={{ type: "spring", stiffness: 520, damping: 38 }}
-            />
-          )}
-          <span className="relative">{m.label}</span>
-        </button>
-      ))}
-    </div>
+          <BookOpen />
+          <span className="hidden @2xl:inline">{label}</span>
+          <ChevronDown className="hidden size-3.5 @lg:block" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Show emails as</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={current} onValueChange={(id) => setMode(id as MailMode)}>
+          {shown.map((m) => (
+            <DropdownMenuRadioItem key={m.id} value={m.id}>
+              <span className="flex flex-col">
+                <span className="type-callout font-medium">{m.label}</span>
+                <span className="type-footnote text-muted-foreground">{m.hint}</span>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -134,13 +147,13 @@ function splitQuoted(body: string): [string, string | null] {
   return [lines.slice(0, at).join("\n").trimEnd(), lines.slice(at).join("\n")];
 }
 
-/** A message's body in the chosen mode, with quoted history folded (Text and Formatted). */
 /** What a right-click inside the rendered email was on, for the message's menu. */
 export interface FrameContext {
   link: string | null;
   selection: string;
 }
 
+/** A message's body in the chosen mode, with quoted history folded (Text and Formatted). */
 export function MessageBody({
   message: m,
   onFrameContext,
@@ -207,8 +220,8 @@ function PlainText({ text, quoted }: { text: string; quoted: boolean }) {
   return (
     <div
       className={cn(
-        "break-words whitespace-pre-wrap",
-        quoted ? "type-subhead text-muted-foreground" : "type-body leading-[1.55]",
+        "whitespace-pre-wrap [overflow-wrap:anywhere]",
+        quoted ? "type-subhead text-muted-foreground" : "type-body leading-[1.65]",
       )}
     >
       {text || " "}
@@ -216,10 +229,31 @@ function PlainText({ text, quoted }: { text: string; quoted: boolean }) {
   );
 }
 
+// Keep meaningful link text verbatim. Only shorten a raw address when it matches
+// its destination exactly. Hover and Copy link address always give the full URL.
+function linkLabel(href: string, label: React.ReactNode) {
+  if (typeof label !== "string" || label !== href || href.length <= 72 || !/^https?:\/\//i.test(href)) return label;
+  try {
+    const url = new URL(href);
+    const file = url.pathname.split("/").at(-1) ?? "";
+    return url.host + (file && file.length <= 36 ? `/…/${file}` : "/…");
+  } catch {
+    return label;
+  }
+}
+
 function Formatted({ text, quoted }: { text: string; quoted: boolean }) {
   return (
-    <div className={cn("min-w-0 break-words", quoted && "opacity-75")}>
-      <Markdown>{text || " "}</Markdown>
+    <div
+      className={cn(
+        "min-w-0 [overflow-wrap:anywhere] [&_.prose>:first-child]:mt-0 [&_.prose>:last-child]:mb-0",
+        "[&_a]:text-network [&_a]:decoration-current/50 [&_a]:decoration-1 [&_a]:underline-offset-[3px] [&_a:hover]:decoration-current",
+        "[&_blockquote]:border-separator [&_blockquote]:border-l-2 [&_h3]:type-headline [&_h3]:mb-2 [&_h3]:mt-5",
+        "[&_ul]:my-2 [&_ol]:my-2 [&_li]:my-0.5",
+        quoted && "opacity-75",
+      )}
+    >
+      <Markdown linkLabel={linkLabel}>{text || " "}</Markdown>
     </div>
   );
 }
@@ -235,6 +269,7 @@ function Folded({ body, render }: { body: string; render: (text: string, quoted:
         <div>
           <button
             onClick={() => setShowQuoted((s) => !s)}
+            aria-expanded={showQuoted}
             aria-label={showQuoted ? "Hide quoted text" : "Show quoted text"}
             className="rounded-full bg-fill px-2.5 py-0.5 type-footnote font-semibold text-muted-foreground hover:text-foreground"
           >
@@ -271,12 +306,12 @@ function ImagesHidden({
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-[12px] bg-subtle px-3 py-2">
       <ImageOff className="size-4 shrink-0 text-muted-foreground" />
-      <p className="min-w-0 flex-1 type-subhead text-muted-foreground">Images are hidden to protect your privacy.</p>
-      <div className="flex items-center gap-1">
+      <p className="flex-auto basis-44 type-subhead text-muted-foreground">Images hidden for privacy.</p>
+      <div className="flex flex-wrap items-center gap-1">
         <button
           onClick={onLoad}
           disabled={loading}
-          className="pressable inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-background px-2.5 text-[13px] font-medium shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.08)] disabled:opacity-70"
+          className="pressable inline-flex h-7 items-center gap-1.5 rounded-[8px] bg-background px-2.5 type-subhead font-medium shadow-[0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_2px_rgb(0_0_0/0.08)] disabled:opacity-70"
         >
           {loading && <Loader2 className="size-3.5 animate-spin" />} Load images
         </button>
@@ -284,7 +319,7 @@ function ImagesHidden({
           <button
             onClick={onAlways}
             disabled={loading}
-            className="pressable h-7 rounded-[8px] px-2.5 text-[13px] font-medium text-muted-foreground hover:bg-fill hover:text-foreground disabled:opacity-70"
+            className="pressable h-7 rounded-[8px] px-2.5 type-subhead font-medium text-muted-foreground hover:bg-fill hover:text-foreground disabled:opacity-70"
           >
             Always for this sender
           </button>
@@ -303,21 +338,32 @@ const FRAME_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'"
 // Dark text on the white card, long lines wrapped, pictures never wider than the card.
 // The frame is as tall as its content; a too-wide layout is shown smaller (`fit`), and
 // scrolls sideways only when it would get too small to read.
-// A picture the daemon left out (remote, not loaded yet) has no `src`: instead of the
-// browser's broken-picture mark it shows as a quiet grey block of the size the email
-// gave it (nothing when it gave none, like tracking dots). The stand-in is an empty
-// `data:` drawing, so nothing is loaded.
+// Keep the sender's inline styling. Give unstyled HTML the same rhythm as Formatted.
 const FRAME_STYLE = `
 html,body{margin:0;padding:0;background:transparent;overflow:hidden}
-body{color:#1d1d1f;font:15px/1.55 -apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+body{color:#1d1d1f;font:15px/1.65 "Geist Variable",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:anywhere}
 .mimi-mail{overflow-x:auto;overflow-y:hidden}
-img{max-width:100%}
+.mimi-mail>:first-child{margin-top:0}
+.mimi-mail>:last-child{margin-bottom:0}
+p{margin:.8em 0}
+h1,h2,h3,h4,h5,h6{line-height:1.3;letter-spacing:-.016em;margin:1.2em 0 .45em}
+h1{font-size:1.47em}
+h2{font-size:1.27em}
+h3{font-size:1.13em}
+h4,h5,h6{font-size:1em}
+b,strong,h1,h2,h3,h4,h5,h6{font-weight:600}
+ul,ol{padding-inline-start:1.5em;margin:.55em 0}
+li+li{margin-top:.2em}
+li::marker{color:#6e6e73}
+img,table{max-width:100%}
+.reflow table.wide{width:100%!important;min-width:0!important}
 img[src]{height:auto}
-img:not([src]){content:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E");display:inline-block;background:#ececf0;border-radius:6px}
-table{max-width:100%}
+img:not([src]){display:none}
+.mimi-alt{display:inline-block;max-width:100%;padding:.3em .65em;border-radius:6px;background:#f5f5f7;color:#6e6e73;font:13px/1.4 system-ui,sans-serif}
 pre{white-space:pre-wrap}
-a{color:#0b63ce}
-blockquote{margin:0 0 0 .6em;padding-left:.8em;border-left:2px solid #e3e3e8;color:#6e6e73}
+a[href]{color:#155db6;font-weight:500;text-underline-offset:3px;text-decoration-thickness:1px;text-decoration-color:color-mix(in srgb,currentColor 50%,transparent)}
+a[href]:hover,a[href]:focus-visible{text-decoration-color:currentColor}
+blockquote{margin:.8em 0;padding-inline-start:1em;border-inline-start:2px solid #e3e3e8;color:#6e6e73}
 `;
 
 function frameDocument(body: string) {
@@ -356,15 +402,50 @@ function EmailFrame({ html, onContext }: { html: string; onContext?: (c: FrameCo
     const frame = ref.current;
     const d = frame?.contentDocument;
     if (!frame || !d?.documentElement) return;
-    // A layout made for a wider window (newsletters are often 600px across) is shown
-    // smaller so it fits, as mail apps do, instead of being cut off on the right. Below
-    // half size it would be unreadable: from there it scrolls sideways.
+    // Reuse the app's already loaded type without allowing any font requests from mail.
+    // Webviews that can't share a font between documents use the system font.
+    try {
+      document.fonts.forEach((face) => {
+        if (face.family === "Geist Variable" && face.status === "loaded") d.fonts.add(face);
+      });
+    } catch {
+      // The system font is always available.
+    }
+    // A blocked banner shouldn't leave a screenful of blank space. Only use text,
+    // never sender markup or a remote URL. Keep image-only links discoverable.
+    for (const img of d.querySelectorAll<HTMLImageElement>("img:not([src])")) {
+      const link = img.closest("a[href]");
+      const alt = img.alt.trim() || (link && !link.textContent?.trim() ? "View link" : "");
+      if (!alt) continue;
+      const label = d.createElement("span");
+      label.className = "mimi-alt";
+      label.textContent = alt;
+      img.replaceWith(label);
+    }
+    for (const a of d.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+      a.title = a.href;
+      if (a.childNodes.length === 1 && a.firstChild?.nodeType === Node.TEXT_NODE) {
+        const label = linkLabel(a.href, a.textContent);
+        if (typeof label === "string" && label !== a.textContent) a.textContent = label;
+      }
+    }
+    // Newsletters often specify a 600px-wide table inside another table. Let
+    // large fixed layouts reflow before shrinking the type. Leave small tables
+    // (buttons, prices, signatures) alone. Restore the original when it fits.
+    for (const table of d.querySelectorAll("table")) {
+      const width = table.style.width || table.getAttribute("width") || "";
+      if (/^\d+(?:px)?$/i.test(width) && parseInt(width, 10) >= 320) table.classList.add("wide");
+    }
     const fit = () => {
       const box = d.querySelector<HTMLElement>(".mimi-mail");
       if (!box) return;
       box.style.zoom = "";
-      const [wide, room] = [box.scrollWidth, box.clientWidth];
-      if (room > 0 && wide > room + 1) box.style.zoom = String(Math.max(room / wide, 0.5));
+      box.classList.remove("reflow");
+      const room = box.clientWidth;
+      if (!room || box.scrollWidth <= room + 1) return;
+      box.classList.add("reflow");
+      const wide = box.scrollWidth;
+      if (wide > room + 1) box.style.zoom = String(Math.max(room / wide, 0.5));
     };
     const measure = () => {
       fit();
@@ -377,6 +458,7 @@ function EmailFrame({ html, onContext }: { html: string; onContext?: (c: FrameCo
     const click = (e: MouseEvent) => {
       const a = linkOf(e);
       if (!a) return;
+      if (e.button !== 0 && e.button !== 1) return;
       e.preventDefault();
       openExternal(a.href);
     };
@@ -420,7 +502,7 @@ function EmailFrame({ html, onContext }: { html: string; onContext?: (c: FrameCo
   };
 
   return (
-    <div className="relative">
+    <div className="relative dark:rounded-xl dark:bg-white dark:p-4">
       <iframe
         ref={ref}
         title="Email"
