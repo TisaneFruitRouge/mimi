@@ -44,7 +44,7 @@ export function MailNotificationsGroup() {
       <Grouped>
         <Row
           icon={
-            <IconTile size="sm" className="bg-[#efe9fb] text-[#6146ad]">
+            <IconTile size="sm" className="bg-mail-soft text-mail">
               <Mail />
             </IconTile>
           }

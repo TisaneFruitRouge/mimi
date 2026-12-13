@@ -58,17 +58,22 @@ export const folderIcons: Record<string, LucideIcon> = {
   calendar: Calendar,
 };
 
-/** Each colour as a soft fill and a darker ink readable on it and on white. */
-export const folderColors: Record<string, { soft: string; ink: string; label: string }> = {
-  violet: { soft: "#efe9fb", ink: "#6146ad", label: "Violet" },
-  blue: { soft: "#e6effd", ink: "#1f64c7", label: "Blue" },
-  teal: { soft: "#e3f5ee", ink: "#0a7a5b", label: "Teal" },
-  green: { soft: "#eaf6e1", ink: "#3f7a1e", label: "Green" },
-  yellow: { soft: "#fcf3d4", ink: "#8a6a00", label: "Yellow" },
-  orange: { soft: "#fdeedc", ink: "#b25a00", label: "Orange" },
-  red: { soft: "#fdeaea", ink: "#c2311f", label: "Red" },
-  pink: { soft: "#fce9f2", ink: "#b0306e", label: "Pink" },
-  gray: { soft: "#efeff2", ink: "#5b5b62", label: "Gray" },
+/** Keep a folder's hue readable on the sidebar and its own tinted tile. */
+function folderTone(label: string, light: string, dark: string) {
+  const ink = `light-dark(${light}, ${dark})`;
+  return { label, ink, soft: `color-mix(in srgb, ${ink} 12%, var(--background))` };
+}
+
+export const folderColors: Record<string, ReturnType<typeof folderTone>> = {
+  violet: folderTone("Violet", "#6146ad", "#cdb3ff"),
+  blue: folderTone("Blue", "#1f64c7", "#94c6ff"),
+  teal: folderTone("Teal", "#0a7a5b", "#70e2bd"),
+  green: folderTone("Green", "#3f7a1e", "#ace58c"),
+  yellow: folderTone("Yellow", "#8a6a00", "#f7dd82"),
+  orange: folderTone("Orange", "#a24f00", "#ffba78"),
+  red: folderTone("Red", "#c2311f", "#ff9188"),
+  pink: folderTone("Pink", "#b0306e", "#ffabd6"),
+  gray: folderTone("Gray", "#5b5b62", "#cbcbd3"),
 };
 
 export const iconOf = (name: string) => folderIcons[name] ?? Sparkles;

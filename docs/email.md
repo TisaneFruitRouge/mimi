@@ -514,7 +514,9 @@ They come back as `data:` addresses, so the app's CSP (`img-src 'self' data:`) s
 is. `GET /v1/mail/messages/{id}/content` returns `MailContent` (safe HTML, Markdown, how
 many pictures are hidden).
 
-**The frame.** The panel shows the HTML in an iframe with `sandbox="allow-same-origin
+**The frame.** Original messages keep a white background in both modes so that the
+sender's own text colours still work. Text and Formatted use the viewer's theme.
+The panel shows the HTML in an iframe with `sandbox="allow-same-origin
 allow-popups allow-popups-to-escape-sandbox"` (never `allow-scripts`: with same origin
 it would lift the sandbox) and its own CSP (`default-src 'none'; img-src data:;
 style-src 'unsafe-inline'`). The page sizes the frame to its content and opens clicked

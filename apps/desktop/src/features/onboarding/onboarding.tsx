@@ -529,14 +529,14 @@ function Connect({ onNext, onBack }: { onNext: () => void; onBack: () => void })
     {
       kinds: ["email"],
       icon: Mail,
-      tone: "bg-[#efe9fb] text-[#6146ad]",
+      tone: "bg-mail-soft text-mail",
       title: "Your email",
       detail: "So I can sort what needs a reply and draft answers. Nothing is sent without your OK.",
     },
     {
       kinds: ["telegram", "signal", "matrix"],
       icon: Send,
-      tone: "bg-[#def3f7] text-[#136c86]",
+      tone: "bg-network-soft text-network",
       title: "Your phone",
       detail: "Chat with me from Telegram, Signal or Matrix, in a chat only you can use.",
       choices: [

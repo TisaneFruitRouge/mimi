@@ -11,6 +11,7 @@ import {
   Lock,
   Mail,
   MessageSquare,
+  Palette,
   Settings,
   Smartphone,
   Smile,
@@ -108,6 +109,12 @@ export function ConversationPalette({
           <CommandItem value="General" keywords={["shortcuts", "background", "welcome", "updates", "new version"]} onSelect={run(() => onSection("general"))}>
             <Settings /> General
             <CommandShortcut>{mod},</CommandShortcut>
+          </CommandItem>
+          <CommandItem value="Appearance"
+            keywords={["themes", "colours", "colors", "light", "dark", "mode", "background", "wallpaper", "accent"]}
+            onSelect={run(() => onSection("appearance"))}
+          >
+            <Palette /> Appearance
           </CommandItem>
           <CommandItem value="Personality"
             keywords={["name", "instructions", "custom", "tone", "voice", "style", "soul", "language"]}

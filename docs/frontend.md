@@ -73,9 +73,9 @@ Types `Tab`, `SettingsPage` and `Section` are in `src/features/shell/top-bar.tsx
 - **Panels**: the daily panels are a segmented control in the translucent top bar:
   **Chat** (home), **Calendar**, **Mail** and **People**, ⌘/Ctrl 1–4.
 - **Settings**: everything set up once lives in the Settings window (gear button or
-  ⌘/Ctrl ,): a System-Settings-style sidebar with General, Personality, Connections,
+  ⌘/Ctrl ,): a System-Settings-style sidebar with General, Appearance, Personality, Connections,
   Email, Models, Voice, Memory, Reminders & notifications, Permissions, Privacy, Phone
-  (`SettingsPage`: `general`, `personality`, `connections`, `email`, `models`, `voice`,
+  (`SettingsPage`: `general`, `appearance`, `personality`, `connections`, `email`, `models`, `voice`,
   `memory`, `notifications`, `permissions`, `privacy`, `phone`). Email holds every email
   setting (sorting, undo send, signature) and leads to the new-mail notification choices;
   Privacy keeps one row saying who sorts new mail, with its locality badge.
@@ -202,3 +202,9 @@ webview as in a browser).
 Things that belong to one viewer rather than the account (the calendar view, hidden
 calendars, how an email is shown) go in `localStorage`, wrapped in try/catch. The page
 must work without them.
+
+Settings › Appearance (`#/settings/appearance`) is also per viewer. The app and browser
+each remember their theme, mode, accent and background strength in `mimi.appearance`.
+Tabs on the same origin pick up changes via the storage event. A blocked store keeps
+the choice in memory for the session. Unknown or invalid choices fall back to defaults.
+See [Design system](design-system.md#colours) for the palettes and artwork.

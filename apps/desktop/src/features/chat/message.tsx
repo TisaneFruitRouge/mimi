@@ -43,7 +43,7 @@ export function MessageView({
               {message.spoken && (
                 <Mic className="mb-3 size-3.5 shrink-0 text-faint" aria-label="Said out loud" />
               )}
-              <div className="rounded-[20px] rounded-br-[6px] bg-[#e9e9ee] px-4 py-2.5 type-body whitespace-pre-wrap">
+              <div className="rounded-[20px] rounded-br-[6px] bg-bubble px-4 py-2.5 type-body whitespace-pre-wrap">
                 <MentionText text={message.content} mentions={message.mentions} />
               </div>
             </div>
@@ -145,7 +145,7 @@ function AssistantMessage({ message, last }: { message: Message; last?: boolean 
         ),
       )}
       {message.status === "error" && (
-        <div className="flex items-start gap-2.5 rounded-[14px] bg-[#fdeeec] px-4 py-3 type-callout text-destructive">
+        <div className="flex items-start gap-2.5 rounded-[14px] bg-destructive/10 px-4 py-3 type-callout text-destructive">
           <CircleAlert className="mt-0.5 size-4 shrink-0" />
           <span>{message.error ?? "Something went wrong while writing this reply."}</span>
         </div>

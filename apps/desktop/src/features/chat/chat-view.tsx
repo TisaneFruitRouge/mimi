@@ -173,9 +173,7 @@ export function ChatView({
         />
       )}
       <div ref={dock} className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
-        {/* A soft fade so the thread dissolves under the composer. */}
-        <div className="h-8 bg-gradient-to-b from-transparent to-canvas" />
-        <div className="pointer-events-auto bg-canvas">
+        <div className="pointer-events-auto">
           <Composer
             ref={composer}
             replying={replying}
@@ -193,7 +191,7 @@ export function ChatView({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="pointer-events-none absolute inset-3 top-[64px] z-30 flex items-center justify-center rounded-[22px] bg-[rgb(200_242_93/0.14)] shadow-[inset_0_0_0_1.5px_rgb(86_118_13/0.22)]"
+            className="pointer-events-none absolute inset-3 top-[64px] z-30 flex items-center justify-center rounded-[22px] bg-lime/15 shadow-[inset_0_0_0_1.5px_var(--ring)]"
           >
             <motion.div
               initial={{ scale: 0.96, y: 6 }}
@@ -256,7 +254,7 @@ function ConversationTitle({
             }
           }}
           aria-label="Conversation name"
-          className="h-8 w-full max-w-[420px] rounded-[9px] bg-background px-3 text-center type-subhead font-medium shadow-[0_0_0_1px_rgb(143_186_42/0.9)] ring-[4px] ring-ring/25 outline-none"
+          className="h-8 w-full max-w-[420px] rounded-[9px] bg-background px-3 text-center type-subhead font-medium shadow-[0_0_0_1px_var(--ring)] ring-[4px] ring-ring/25 outline-none"
         />
       ) : (
         <DropdownMenu>
@@ -351,7 +349,7 @@ function EmptyState({ bottom, onStarter }: { bottom: number; onStarter: (text: s
   const locality = active?.provider.locality;
   return (
     <div
-      className="flex h-full flex-col items-center justify-center overflow-y-auto px-6 pt-[60px]"
+      className="empty-chat flex h-full flex-col items-center justify-center overflow-y-auto px-6 pt-[60px]"
       style={{ paddingBottom: bottom }}
     >
       <motion.div
@@ -432,11 +430,13 @@ function MessageList({
     if (pinned.current) toBottom(false);
   }, [messages.length, last?.content, last?.actions.length, bottom]);
 
+  // Fade the thread above the measured composer, leaving the artwork visible.
   return (
     <>
       <div
         ref={scroller}
         className="h-full overflow-y-auto"
+        style={{ maskImage: `linear-gradient(black calc(100% - ${bottom + 8}px), transparent calc(100% - ${bottom}px))` }}
         onScroll={(e) => {
           const el = e.currentTarget;
           pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;

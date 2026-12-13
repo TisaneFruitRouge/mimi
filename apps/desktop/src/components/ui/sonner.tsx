@@ -5,12 +5,14 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react"
+import { useAppearance } from "@/features/appearance/appearance"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { scheme } = useAppearance()
   return (
     <Sonner
-      theme="light"
+      theme={scheme}
       className="toaster group"
       toastOptions={{
         classNames: {
@@ -28,7 +30,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "rgb(255 255 255 / 0.9)",
+          "--normal-bg": "var(--material-thick)",
           "--normal-text": "var(--popover-foreground)",
           "--normal-border": "transparent",
           "--border-radius": "16px",

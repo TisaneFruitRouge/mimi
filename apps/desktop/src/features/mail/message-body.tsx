@@ -428,7 +428,7 @@ function EmailFrame({ html, onContext }: { html: string; onContext?: (c: FrameCo
         referrerPolicy="no-referrer"
         srcDoc={doc}
         onLoad={attach}
-        className={cn("block w-full border-0 transition-opacity", height === 0 && "opacity-0")}
+        className={cn("block w-full border-0 bg-white transition-opacity dark:rounded-lg", height === 0 && "opacity-0")}
         // Capped, so an email can't stretch the reader without end.
         style={{ height: Math.min(Math.max(height, 24), 30_000) }}
       />

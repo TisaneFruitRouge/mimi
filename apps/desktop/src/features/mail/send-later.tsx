@@ -530,7 +530,7 @@ export function ScheduledReader({
         </header>
 
         {failed ? (
-          <div role="alert" className="flex gap-3 rounded-[16px] bg-[#fdeeec] px-4 py-3">
+          <div role="alert" className="flex gap-3 rounded-[16px] bg-destructive/10 px-4 py-3">
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="type-callout font-semibold text-destructive">This email wasn't sent</p>
@@ -632,7 +632,7 @@ export function UndoSendSetting() {
       <Grouped>
         <Row
           icon={
-            <IconTile size="sm" className="bg-[#efe9fb] text-[#6146ad]">
+            <IconTile size="sm" className="bg-mail-soft text-mail">
               <Undo2 />
             </IconTile>
           }

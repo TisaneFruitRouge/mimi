@@ -151,7 +151,7 @@ export function PeopleView({
 
   return (
     <div className="flex h-full">
-      <aside className="flex h-full w-[300px] shrink-0 flex-col bg-[rgb(255_255_255/0.45)] pt-[72px] shadow-[inset_-0.5px_0_var(--separator)]">
+      <aside className="flex h-full w-[300px] shrink-0 flex-col bg-sidebar pt-[72px] shadow-[inset_-0.5px_0_var(--separator)]">
         <div className="flex items-center justify-between gap-2 px-4 pb-3">
           <h1 className="type-title">People</h1>
           <div className="flex gap-0.5">
@@ -204,7 +204,7 @@ export function PeopleView({
           </div>
         </div>
         <div className="px-3 pb-1.5">
-          <label className="flex h-9 items-center gap-2 rounded-[10px] bg-fill px-3 focus-within:bg-background focus-within:shadow-[0_0_0_3px_rgb(200_242_93/0.35)]">
+          <label className="flex h-9 items-center gap-2 rounded-[10px] bg-fill px-3 focus-within:bg-background focus-within:ring-[3px] ring-ring/30">
             <Search className="size-4 shrink-0 text-faint" />
             <input
               value={query}
@@ -217,7 +217,7 @@ export function PeopleView({
               }}
               placeholder="Name, number or email"
               aria-label="Search people"
-              className="min-w-0 flex-1 bg-transparent type-callout outline-none placeholder:text-[#a1a1a6]"
+              className="min-w-0 flex-1 bg-transparent type-callout outline-none placeholder:text-faint"
             />
           </label>
         </div>

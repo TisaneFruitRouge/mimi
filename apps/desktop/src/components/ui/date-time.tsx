@@ -49,7 +49,7 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 /** The look of `Input`, for a field that is a button. */
 const fieldClass =
-  "flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] bg-background px-3 text-left text-[15px] whitespace-nowrap shadow-[0_0_0_0.5px_rgb(0_0_0/0.14),0_1px_2px_rgb(0_0_0/0.04)] transition-[color,box-shadow] outline-none focus-visible:shadow-[0_0_0_1px_rgb(143_186_42/0.9)] focus-visible:ring-[4px] focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30"
+  "flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] bg-background px-3 text-left text-[15px] whitespace-nowrap shadow-[var(--shadow-input)] transition-[color,box-shadow] outline-none focus-visible:shadow-[0_0_0_1px_var(--ring)] focus-visible:ring-[4px] focus-visible:ring-ring/25 disabled:pointer-events-none disabled:opacity-50"
 
 /**
  * A date, shown as "Wed 18 Nov 2026" and picked from a small month (weeks start on
@@ -148,7 +148,7 @@ function DateField({
           aria-label={ariaLabel ? `${ariaLabel}: ${selected ? plain(longLabel.format(selected)) : "not set"}` : undefined}
           className={cn(fieldClass, className)}
         >
-          <span className={cn("min-w-0 flex-1 truncate", !selected && "text-[#a1a1a6]")}>
+          <span className={cn("min-w-0 flex-1 truncate", !selected && "text-faint")}>
             {selected ? plain(dateLabel.format(selected)) : "Pick a date"}
           </span>
           <CalendarIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />

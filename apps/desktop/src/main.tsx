@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 
+import { AppearanceProvider } from "@/features/appearance/appearance";
 import App from "./App";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -24,8 +25,10 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider delayDuration={300}>
-        <Root />
-        <Toaster position="bottom-right" />
+        <AppearanceProvider>
+          <Root />
+          <Toaster position="bottom-right" />
+        </AppearanceProvider>
       </TooltipProvider>
     </QueryClientProvider>
   </React.StrictMode>,

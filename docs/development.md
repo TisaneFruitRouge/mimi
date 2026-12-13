@@ -89,6 +89,11 @@ web UI with `node scripts/ui-check.mjs` (headless Chromium: screenshots, clicks,
 computed styles). Chromium's one-shot `--screenshot` flag can capture transitions
 mid-way; use the script instead.
 
+For changes to [Appearance](design-system.md#colours), run
+`node --experimental-strip-types --test scripts/appearance.test.mjs` to check saved
+choices and contrast across palettes. Check the theme picker and a conversation in
+both modes, including a narrow window and keyboard navigation.
+
 ## Environment variables
 
 | Variable | What it does | More |
@@ -116,8 +121,8 @@ mid-way; use the script instead.
 - matrix-sdk pulls in `decancer`, whose `AddAssign` impl for `String` breaks `s += &string`
   inference in mimi-core: write `s += &*string` or `push_str` (see [Matrix](matrix.md)).
 - Frontend: React 19, Tailwind v4, shadcn/ui (add components with
-  `pnpm dlx shadcn@latest add <name>` from `apps/desktop`), lucide icons. Light theme only
-  for now. See [Frontend](frontend.md) and [Design system](design-system.md).
+  `pnpm dlx shadcn@latest add <name>` from `apps/desktop`), lucide icons. Check light and
+  dark modes. See [Frontend](frontend.md) and [Design system](design-system.md).
 - API types, the generated TypeScript bindings and database migrations follow the rules in
   [Architecture](architecture.md).
 - Keep the product name confined to identifiers and strings, so a rename stays a

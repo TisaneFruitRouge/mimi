@@ -143,7 +143,7 @@ export function MicButton({ onStart, disabled }: { onStart: () => void; disabled
       onClick={() => (ready ? onStart() : setOpen(true))}
       disabled={disabled || !listening}
       aria-label="Talk"
-      className="pressable relative ml-1 flex size-8 items-center justify-center rounded-full bg-fill text-foreground hover:bg-[rgb(118_118_128/0.18)] disabled:text-[#a1a1a6]"
+      className="pressable relative ml-1 flex size-8 items-center justify-center rounded-full bg-fill text-foreground hover:bg-[rgb(118_118_128/0.18)] disabled:text-faint"
     >
       {downloading && <ProgressRing value={progress} />}
       <Mic className="size-[17px]" strokeWidth={2.2} />
@@ -312,7 +312,7 @@ export function FinishButton({
       onClick={onFinish}
       disabled={busy}
       aria-label={sendsAtOnce ? "Send" : "Done"}
-      className="pressable ml-1 flex size-8 items-center justify-center rounded-full bg-lime text-lime-ink shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_2px_rgb(86_118_13/0.3)] hover:brightness-[0.97] disabled:opacity-70"
+      className="pressable ml-1 flex size-8 items-center justify-center rounded-full bg-lime text-lime-ink shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_2px_var(--separator)] hover:brightness-[0.97] disabled:opacity-70"
     >
       {busy ? (
         <Loader2 className="size-[17px] animate-spin" />

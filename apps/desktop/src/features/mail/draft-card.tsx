@@ -130,7 +130,7 @@ function Card({
       className="overflow-hidden rounded-[20px] bg-background shadow-[var(--shadow-raised)]"
     >
       <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-2">
-        <span className="flex size-7 items-center justify-center rounded-[8px] bg-[#efe9fb] text-[#6146ad]">
+        <span className="flex size-7 items-center justify-center rounded-[8px] bg-mail-soft text-mail">
           <Mail className="size-4" />
         </span>
         <span className="type-subhead font-medium text-muted-foreground">Draft email · not sent</span>

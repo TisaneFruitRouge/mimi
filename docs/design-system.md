@@ -1,7 +1,7 @@
 # Design system
 
-How Mimi looks, feels and talks: a calm, precise, macOS/iOS-system-app feel on a light
-canvas. The tokens and utilities live in `apps/desktop/src/index.css`, the shared pieces
+How Mimi looks, feels and talks: a calm, precise, macOS/iOS-system-app feel in light
+and dark modes. The tokens and utilities live in `apps/desktop/src/index.css`, the shared pieces
 in `apps/desktop/src/components/`. New screens compose these rather than inventing their
 own. How the frontend is put together (transport, routes, panels) is in
 [Frontend](frontend.md).
@@ -9,7 +9,7 @@ own. How the frontend is put together (transport, routes, panels) is in
 ## Rules
 
 - Compose the existing tokens, utilities and components (`index.css`,
-  `src/components/`); don't invent new ones per screen. Light theme only for now.
+  `src/components/`); don't invent new ones per screen. Check both modes.
 - Copy is plain language for non-technical people: "model source" not "provider", no
   URLs unless the user typed one, no model names outside the Models page, no tool names
   or technical labels in chat.
@@ -20,7 +20,7 @@ own. How the frontend is put together (transport, routes, panels) is in
   sizes (the `cn()` merger would drop them; see Type).
 - Section headings use `section-label`, never mono uppercase labels. Mono is only for
   things the user literally types.
-- Lime is used sparingly. Data-flow colours (teal, blue, amber) keep their fixed
+- Use the chosen accent sparingly. Data-flow colours (teal, blue, amber) keep their fixed
   meanings. No hard black borders.
 - Elevation comes from shadows, never from borders.
 - The top bar's material fades in by opacity only: never transition `backdrop-filter`,
@@ -28,7 +28,7 @@ own. How the frontend is put together (transport, routes, panels) is in
 - Destructive and rarely used actions go in a "…" `DropdownMenu`, not in the row.
   Destructive actions are confirmed with the centred, macOS-style `AlertDialog`
   (`AlertDialogAction variant="destructive"`).
-- List selection is grey fill, not lime.
+- List selection is a neutral fill.
 - Anything read from a calendar (titles, places, notes, attendees) is plain text: never
   linkified, never markdown.
 - Every right-click opens one of Mimi's menus, never the webview's (Back, Reload…). Text
@@ -60,23 +60,37 @@ be visible. Locality itself comes from the model source; see [Models](models.md)
 
 ## Colours
 
-Tokens are on `:root`, with Tailwind names in `@theme`:
+Settings › Appearance offers seven illustrated themes and Classic, the quiet original.
+Each has light and dark palettes. The default is Alpine with System mode, automatic
+accent and 70% background strength. System follows the operating system as it changes.
+The accent can be overridden across themes. At zero strength the drawing disappears
+and the palette stays. Classic always has a plain background.
 
-| Token | Value | Use |
-|---|---|---|
-| `canvas` | #f5f5f7 | App background |
-| `background` | white | Cards, popovers, composer |
-| `foreground` | #1d1d1f | Text |
-| `muted-foreground` / `faint` | #6e6e73 | Secondary text |
-| `fill` | translucent grey | Segmented tracks, chips, hovers, secondary buttons |
-| `subtle` | | Quiet insets (user bubbles use #e9e9ee) |
-| `separator` | | Hairlines |
+- `features/appearance/themes.ts` defines the surfaces, text, illustration colours and
+  suggested accent. Each accent pairs a bright control fill with a darker text colour.
+- `Landscape` draws each theme locally in SVG. The same drawing appears in the picker.
+  Keep the visual detail away from text. The artwork is strongest around the edges of a
+  new chat, subdued on reading screens and fixed while the page scrolls.
+- `AppearanceProvider` sets the root palette, `data-theme` and `.dark` before React's
+  first paint. `index.css` derives the tokens below, with Tailwind names in `@theme`.
+  Use these for all app surfaces, including portals.
 
-- **Lime** is the signature accent, used sparingly: send, Approve, best fit, progress,
-  focus. Tokens: `lime`, `lime-soft`, and `lime-deep` for lime-family text on white.
-- **Data-flow colours** have fixed meanings: `private*` teal, `network*` blue, `cloud*`
-  amber.
-- No hard black borders.
+| Token | Use |
+|---|---|
+| `canvas` / `sidebar` | Page and translucent side column |
+| `background` | Cards, popovers, composer |
+| `foreground` | Text |
+| `muted-foreground` / `faint` | Secondary text |
+| `fill` | Segmented tracks, chips, hovers, secondary buttons |
+| `subtle` / `bubble` | Quiet insets and user messages |
+| `separator` | Hairlines |
+| `destructive` / `danger-fill` | Warning text and filled destructive buttons |
+
+- The original `lime` utilities follow the chosen accent. Pair `lime` with `lime-ink`
+  for send and approval buttons. Use `lime-deep` for text on `lime-soft` or the card,
+  and `ring` for focus. The character and app icon keep their original colours.
+- Data-flow colours keep fixed meanings in either mode. `private*` is teal, `network*`
+  blue and `cloud*` amber.
 
 ## Type
 
@@ -100,8 +114,8 @@ Mono is only for things the user literally types (e.g. `/newbot`).
 
 ## Surfaces and elevation
 
-- `surface`: white, 18px radius, `--shadow-card`.
-- `grouped`: an iOS grouped list: white, 16px radius, hairline separators between
+- `surface`: card surface, 18px radius, `--shadow-card`.
+- `grouped`: an iOS grouped list: card surface, 16px radius, hairline separators between
   children.
 - `material` / `material-thick`: translucent + blur, for bars and floating controls.
 - The top bar's is `bar-material`, faded in by opacity only: never transition
@@ -135,16 +149,16 @@ back to it on closing (when it's still on screen and nothing else took focus). A
 opened from a menu item has nothing to go back to: pass `onCloseAutoFocus` and focus
 something sensible (People focuses the selected row).
 
-Every form dialog looks the same: `DialogContent`'s own white surface (no `bg-canvas`),
+Every form dialog looks the same: `DialogContent`'s own card surface (no `bg-canvas`),
 a `DialogHeader` with the default `DialogTitle` and a one-line `DialogDescription`,
 fields each under a `Label` (no placeholder-only fields; "Optional" goes in the
 placeholder), and last a `DialogFooter` with a ghost "Cancel" then the primary action.
 Notes about privacy sit above the footer, not under it. A footer that stays in view
 while the fields scroll (`sticky`) is `bg-background` like the dialog. Step-by-step
 guides (connecting Telegram, adding a model source) keep their buttons inside the steps,
-and the event sheet, which shows rather than asks, is the one grey (`bg-canvas`) dialog.
+and the event sheet, which shows rather than asks, is the one canvas-coloured (`bg-canvas`) dialog.
 
-Buttons (`components/ui/button.tsx`): `default` (dark, primary), `lime` (signature
+Buttons (`components/ui/button.tsx`): `default` (high contrast, primary), `lime` (signature
 positive action), `secondary` (grey fill), `ghost`, `outline`, `destructive`. All press
 with a slight scale.
 
@@ -154,7 +168,7 @@ Nov", "18 November 2026"): always format with `DATE_LOCALE` (`lib/dates.ts`), ne
 
 Dates and times (`components/ui/date-time.tsx`): a date is entered with `DateField`
 ("Wed 18 Nov 2026", a small month that starts on Monday, today in red, the chosen day
-dark) and a time of day with `TimeField` (always 24 hours, "7:00" and "20:30" as
+highlighted) and a time of day with `TimeField` (always 24 hours, "7:00" and "20:30" as
 `clock()` prints them; typed loosely, stepped a quarter of an hour with ↑ ↓, or picked
 from a list of half hours). Never use the browser's `<input type="date">` or
 `type="time"`: they follow the browser's locale ("11/18/2026", "10:00 AM"). Both keep
@@ -175,11 +189,11 @@ between a section label and its content, 12px grid gaps.
 ## Panels
 
 - Panels are full-height screens under the top bar.
-- Master–detail screens (People, Settings) use a left column on a translucent white
-  (`bg-[rgb(255_255_255/0.45)]`, hairline on the right, starting 72–76px down so it
+- Master–detail screens (People, Settings) use a left column on a translucent surface
+  (`bg-sidebar`, hairline on the right, starting 72–76px down so it
   clears the bar) and the detail as a normal `Page` beside it.
 - Lists in a column are arrow-key navigable (`role="listbox"` / sidebar `nav`), with the
-  selection in grey fill, not lime.
+  selection shown with a neutral fill.
 - **Calendar**: colours come from the daemon (`CalendarInfo.color`: the server's own,
   else a stable palette pick; see [Calendar](calendar.md)). Events are drawn as a tint of
   that colour with a 3px left bar; the "now" line and today's date are red (#ff3b30), as
@@ -222,7 +236,7 @@ The `motion` library (`motion/react`):
 
 ## Chat
 
-- No avatars. User messages are grey bubbles on the right; replies are plain text.
+- No avatars. User messages are tinted bubbles on the right; replies are plain text.
 - The composer floats over the thread; the thread pads itself by the composer's measured
   height.
 - The composer's toolbar keeps round icon buttons on the left (`@` mentions, `+`

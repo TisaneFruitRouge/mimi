@@ -708,10 +708,10 @@ function NoCalendars({ onConnect }: { onConnect: () => void }) {
   );
 }
 
-/** Tinted block colours from a calendar colour: readable on white, never garish. */
+/** Tinted block colours from a calendar colour: readable on the card, never garish. */
 const tint = (color: string) => ({
-  background: `color-mix(in srgb, ${color} 15%, white)`,
-  color: `color-mix(in srgb, ${color} 55%, #1d1d1f)`,
+  background: `color-mix(in srgb, ${color} 15%, var(--background))`,
+  color: `color-mix(in srgb, ${color} 32%, var(--foreground))`,
   borderColor: color,
 });
 

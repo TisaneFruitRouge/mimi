@@ -11,6 +11,7 @@ import {
   Lock,
   LogOut,
   Mail,
+  Palette,
   Power,
   RotateCcw,
   Send,
@@ -41,6 +42,7 @@ import {
 } from "@/components/ui/dialog";
 import { useQuery } from "@tanstack/react-query";
 import type { MailSorter } from "@/bindings/MailSorter";
+import { AppearanceView } from "@/features/appearance/appearance-view";
 import { ConnectionsView } from "@/features/connections/connections-view";
 import { MemoryView } from "@/features/memory/memory-view";
 import { ModelsView } from "@/features/models/models-view";
@@ -74,6 +76,7 @@ export const settingsPages: {
   tone: string;
 }[] = [
   { id: "general", label: "General", icon: Settings, tone: "bg-[#8e8e93] text-white" },
+  { id: "appearance", label: "Appearance", icon: Palette, tone: "bg-[linear-gradient(135deg,#fc8f5a,#ec4381_48%,#7755ed)] text-white" },
   { id: "personality", label: "Personality", icon: Smile, tone: "bg-[#ff2d55] text-white" },
   { id: "connections", label: "Connections", icon: Blocks, tone: "bg-[#0a84ff] text-white" },
   { id: "email", label: "Email", icon: Mail, tone: "bg-[#6146ad] text-white" },
@@ -82,7 +85,7 @@ export const settingsPages: {
   { id: "memory", label: "Memory", icon: BookOpen, tone: "bg-[#bf5af2] text-white" },
   { id: "notifications", label: "Reminders & notifications", icon: BellRing, tone: "bg-[#ff3b30] text-white" },
   { id: "permissions", label: "Permissions", icon: Hand, tone: "bg-[#ff9f0a] text-white" },
-  { id: "privacy", label: "Privacy", icon: Lock, tone: "bg-private text-white" },
+  { id: "privacy", label: "Privacy", icon: Lock, tone: "bg-private text-background" },
   { id: "phone", label: "Phone", icon: Smartphone, tone: "bg-[#30d158] text-white" },
 ];
 
@@ -126,7 +129,7 @@ export function SettingsView({
 
   return (
     <div className="flex h-full">
-      <aside className="flex h-full w-[268px] shrink-0 flex-col gap-3 overflow-y-auto bg-[rgb(255_255_255/0.45)] px-3 pt-[76px] pb-6 shadow-[inset_-0.5px_0_var(--separator)]">
+      <aside className="flex h-full w-[268px] shrink-0 flex-col gap-3 overflow-y-auto bg-sidebar px-3 pt-[76px] pb-6 shadow-[inset_-0.5px_0_var(--separator)]">
         <h1 className="px-2.5 type-title">Settings</h1>
         <nav ref={nav} aria-label="Settings" className="flex flex-col gap-0.5" onKeyDown={onKeyDown}>
           {settingsPages.map((p) => {
@@ -163,6 +166,7 @@ export function SettingsView({
             transition={{ type: "spring", stiffness: 420, damping: 36, mass: 0.8 }}
           >
             {page === "general" && <GeneralSettings onSection={onSection} />}
+            {page === "appearance" && <AppearanceView />}
             {page === "personality" && <PersonalityView />}
             {page === "connections" && <ConnectionsView onPeople={() => onSection("people")} />}
             {page === "email" && <EmailSettings onSection={onSection} />}
@@ -193,7 +197,7 @@ function GeneralSettings({ onSection }: { onSection: (s: Place) => void }) {
         <Grouped>
           <Row
             icon={
-              <IconTile size="sm" className="bg-[rgb(255_45_85/0.12)] text-[#e0264b]">
+              <IconTile size="sm" className="bg-[rgb(255_45_85/0.12)] text-[#e0264b] dark:text-[#ff88a0]">
                 <Smile />
               </IconTile>
             }
@@ -298,7 +302,7 @@ function PrivacySettings({ onSection }: { onSection: (s: Place) => void }) {
           <Row
             onClick={() => onSection("memory")}
             icon={
-              <IconTile size="sm" className="bg-[rgb(191_90_242/0.14)] text-[#a23fd6]">
+              <IconTile size="sm" className="bg-[rgb(191_90_242/0.14)] text-[#a23fd6] dark:text-[#df9cff]">
                 <BookOpen />
               </IconTile>
             }
@@ -493,7 +497,7 @@ function MailSortingSummary({ onOpen }: { onOpen: () => void }) {
         <Row
           onClick={onOpen}
           icon={
-            <IconTile size="sm" className="bg-[#efe9fb] text-[#6146ad]">
+            <IconTile size="sm" className="bg-mail-soft text-mail">
               <Mail />
             </IconTile>
           }
@@ -557,7 +561,7 @@ function MailSortingGroup() {
       <Grouped>
         <Row
           icon={
-            <IconTile size="sm" className="bg-[#efe9fb] text-[#6146ad]">
+            <IconTile size="sm" className="bg-mail-soft text-mail">
               <Mail />
             </IconTile>
           }

@@ -5,11 +5,11 @@ import type { Channel } from "@/bindings/Channel";
 
 /** How each way to reach someone is named and drawn. */
 export const channelInfo: Record<Channel, { label: string; icon: typeof Phone; tone: string }> = {
-  phone: { label: "Phone", icon: Phone, tone: "text-[#2f7a4f]" },
-  email: { label: "Email", icon: Mail, tone: "text-[#6146ad]" },
-  telegram: { label: "Telegram", icon: Send, tone: "text-[#136c86]" },
-  signal: { label: "Signal", icon: ShieldCheck, tone: "text-[#3353a8]" },
-  whatsapp: { label: "WhatsApp", icon: MessageCircle, tone: "text-[#1d7a3a]" },
+  phone: { label: "Phone", icon: Phone, tone: "text-private" },
+  email: { label: "Email", icon: Mail, tone: "text-mail" },
+  telegram: { label: "Telegram", icon: Send, tone: "text-network" },
+  signal: { label: "Signal", icon: ShieldCheck, tone: "text-event" },
+  whatsapp: { label: "WhatsApp", icon: MessageCircle, tone: "text-private" },
   matrix: { label: "Matrix", icon: Hash, tone: "text-foreground" },
   other: { label: "Other", icon: AtSign, tone: "text-muted-foreground" },
 };
@@ -32,12 +32,12 @@ export function ChannelIcons({ channels, className }: { channels: Channel[]; cla
 }
 
 const avatarTones = [
-  "bg-[#e5eefc] text-[#1f64c7]",
-  "bg-[#e1f4ec] text-[#0b7a5c]",
-  "bg-[#fdf0dc] text-[#9a5600]",
-  "bg-[#efe9fb] text-[#6146ad]",
-  "bg-[#fbe8ec] text-[#a83250]",
-  "bg-[#def3f7] text-[#136c86]",
+  "bg-network-soft text-network",
+  "bg-private-soft text-private",
+  "bg-cloud-soft text-cloud",
+  "bg-mail-soft text-mail",
+  "bg-destructive/10 text-destructive",
+  "bg-event-soft text-event",
 ];
 
 function hash(s: string) {

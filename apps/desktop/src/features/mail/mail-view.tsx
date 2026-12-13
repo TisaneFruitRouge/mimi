@@ -796,7 +796,7 @@ export function MailView({
 function NoAccount({ onConnect, onSettings }: { onConnect: () => void; onSettings: () => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-3 px-6 pt-[60px] text-center">
-      <IconTile size="lg" className="bg-[#efe9fb] text-[#6146ad]">
+      <IconTile size="lg" className="bg-mail-soft text-mail">
         <Mail />
       </IconTile>
       <h1 className="type-title">Your email, sorted</h1>
@@ -885,7 +885,7 @@ function Mailboxes({
     );
   };
   return (
-    <aside className="hidden h-full w-[224px] shrink-0 flex-col gap-4 overflow-y-auto bg-[rgb(255_255_255/0.45)] px-3 pt-[72px] pb-5 shadow-[inset_-0.5px_0_var(--separator)] lg:flex">
+    <aside className="hidden h-full w-[224px] shrink-0 flex-col gap-4 overflow-y-auto bg-sidebar px-3 pt-[72px] pb-5 shadow-[inset_-0.5px_0_var(--separator)] lg:flex">
       <div className="flex items-center justify-between gap-2 px-1.5">
         <h1 className="type-title">Mail</h1>
         <div className="flex gap-0.5">
@@ -1232,7 +1232,7 @@ function ThreadList({
         </div>
       )}
       <div className="px-3 pb-2">
-        <label className="flex h-9 items-center gap-2 rounded-[10px] bg-fill px-3 focus-within:bg-background focus-within:shadow-[0_0_0_3px_rgb(200_242_93/0.35)]">
+        <label className="flex h-9 items-center gap-2 rounded-[10px] bg-fill px-3 focus-within:bg-background focus-within:ring-[3px] ring-ring/30">
           <Search className="size-4 shrink-0 text-faint" />
           <input
             value={query}
@@ -1247,7 +1247,7 @@ function ThreadList({
             aria-label="Search mail"
             spellCheck={false}
             autoComplete="off"
-            className="min-w-0 flex-1 bg-transparent type-callout outline-none placeholder:text-[#a1a1a6]"
+            className="min-w-0 flex-1 bg-transparent type-callout outline-none placeholder:text-faint"
           />
           {searching && (
             <button onClick={() => onQuery("")} aria-label="Clear search" className="text-faint hover:text-foreground">
@@ -1257,7 +1257,7 @@ function ThreadList({
         </label>
       </div>
       {problem && (
-        <div className="mx-3 mb-2 flex gap-2 rounded-[10px] bg-[#fdeeec] px-3 py-2 type-subhead text-destructive">
+        <div className="mx-3 mb-2 flex gap-2 rounded-[10px] bg-destructive/10 px-3 py-2 type-subhead text-destructive">
           <CircleAlert className="mt-0.5 size-4 shrink-0" />
           <span>
             {problem.name}: {problem.detail}
@@ -1470,8 +1470,8 @@ function ThreadMenu({
 }
 
 const categoryPill: Record<string, { label: string; className: string }> = {
-  needs_reply: { label: "Reply", className: "bg-[#fdf0dc] text-[#9a5600]" },
-  important: { label: "Important", className: "bg-[#e5eefc] text-[#1f64c7]" },
+  needs_reply: { label: "Reply", className: "bg-cloud-soft text-cloud" },
+  important: { label: "Important", className: "bg-network-soft text-network" },
 };
 
 function ThreadRow({
@@ -1496,7 +1496,7 @@ function ThreadRow({
   onClick: (e: React.MouseEvent) => void;
 }) {
   const pill = t.suspicious
-    ? { label: "Suspicious", className: "bg-[#fdeeec] text-destructive" }
+    ? { label: "Suspicious", className: "bg-destructive/10 text-destructive" }
     : showCategory && t.category
       ? categoryPill[t.category]
       : undefined;
@@ -1796,7 +1796,7 @@ function Reader({
         </header>
 
         {t.suspicious && (
-          <div role="note" className="flex gap-3 rounded-[16px] bg-[#fdeeec] px-4 py-3">
+          <div role="note" className="flex gap-3 rounded-[16px] bg-destructive/10 px-4 py-3">
             <ShieldAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="type-callout font-semibold text-destructive">This email looks suspicious</p>
@@ -2168,7 +2168,7 @@ function ReplyBox({
           onChange={(e) => setInstructions(e.target.value)}
           placeholder="What should it say? (optional)"
           aria-label="What the reply should say"
-          className="min-w-0 flex-1 bg-transparent type-callout outline-none placeholder:text-[#a1a1a6]"
+          className="min-w-0 flex-1 bg-transparent type-callout outline-none placeholder:text-faint"
         />
         {overview.model_locality && <LocalityBadge locality={overview.model_locality} />}
         <Button type="submit" size="sm" variant="secondary" disabled={writing}>

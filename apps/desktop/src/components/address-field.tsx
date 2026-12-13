@@ -140,7 +140,7 @@ export function AddressField({
           className={cn(
             "flex min-w-0 flex-1 flex-wrap items-center gap-1.5",
             variant === "boxed" &&
-              "min-h-9 rounded-[10px] bg-background px-2 py-1.5 shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_1px_2px_rgb(0_0_0/0.05)] focus-within:ring-[3px] focus-within:ring-ring/45",
+              "min-h-9 rounded-[10px] bg-background px-2 py-1.5 shadow-[var(--shadow-input)] focus-within:ring-[3px] focus-within:ring-ring/45",
             variant === "plain" && "py-2",
             disabled && "opacity-60",
           )}

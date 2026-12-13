@@ -273,7 +273,7 @@ function DecidedCard({ action: a, automatic = false }: { action: Action; automat
     running: "bg-fill text-muted-foreground",
     done: "bg-private-soft text-private",
     rejected: "bg-fill text-muted-foreground",
-    failed: "bg-[#fdeeec] text-destructive",
+    failed: "bg-destructive/10 text-destructive",
     pending_approval: "",
   }[a.status];
   const icon =

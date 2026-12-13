@@ -187,7 +187,7 @@ export const Composer = forwardRef<
     <div className="mx-auto w-full max-w-[720px] px-6 pb-5">
       <div
         ref={box}
-        className="relative rounded-[24px] bg-background shadow-[var(--shadow-raised)] transition-shadow duration-300 focus-within:shadow-[0_0_0_0.5px_rgb(86_118_13/0.28),0_0_0_3px_rgb(200_242_93/0.22),0_8px_24px_-6px_rgb(0_0_0/0.12)]"
+        className="relative rounded-[24px] bg-background shadow-[var(--shadow-raised)] transition-shadow duration-300 focus-within:ring-[3px] focus-within:ring-ring/25"
       >
         {mention.open && (
           <MentionPicker
@@ -258,7 +258,7 @@ export const Composer = forwardRef<
             autoFocus
             className={cn(
               fieldText,
-              "relative block max-h-60 min-h-[52px] w-full resize-none bg-transparent outline-none placeholder:text-[#a1a1a6]",
+              "relative block max-h-60 min-h-[52px] w-full resize-none bg-transparent outline-none placeholder:text-faint",
             )}
           />
         </div>
@@ -368,8 +368,8 @@ export const Composer = forwardRef<
                 className={cn(
                   "pressable ml-1 flex size-8 items-center justify-center rounded-full",
                   canSend
-                    ? "bg-lime text-lime-ink shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_2px_rgb(86_118_13/0.3)] hover:brightness-[0.97]"
-                    : "bg-fill text-[#a1a1a6]",
+                    ? "bg-lime text-lime-ink shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.1),0_1px_2px_var(--separator)] hover:brightness-[0.97]"
+                    : "bg-fill text-faint",
                 )}
               >
                 <ArrowUp className="size-[17px]" strokeWidth={2.6} />

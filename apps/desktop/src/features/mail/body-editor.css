@@ -22,12 +22,12 @@
 .mail-body .ProseMirror blockquote {
   margin: 0 0 0 0.6em;
   padding-left: 0.8em;
-  border-left: 2px solid #e3e3e8;
-  color: #6e6e73;
+  border-left: 2px solid var(--separator);
+  color: var(--muted-foreground);
 }
 
 .mail-body .ProseMirror a {
-  color: #0b63ce;
+  color: var(--network);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -50,5 +50,5 @@
   float: left;
   height: 0;
   pointer-events: none;
-  color: #a1a1a6;
+  color: var(--faint);
 }

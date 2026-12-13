@@ -98,7 +98,7 @@ export function VoiceView() {
             <Grouped>
               <Row
                 icon={
-                  <IconTile size="sm" className="bg-[#5e5ce6]/12 text-[#5e5ce6]">
+                  <IconTile size="sm" className="bg-[#5e5ce6]/12 text-[#5e5ce6] dark:text-[#b2b1ff]">
                     <AudioLines />
                   </IconTile>
                 }

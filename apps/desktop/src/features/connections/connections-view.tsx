@@ -60,13 +60,13 @@ const look: Record<string, { icon: typeof Plug; tone: string }> = {
   google_calendar: { icon: CalendarDays, tone: "bg-event-soft text-event" },
   google: { icon: CalendarDays, tone: "bg-event-soft text-event" },
   caldav: { icon: CalendarDays, tone: "bg-event-soft text-event" },
-  google_contacts: { icon: Users, tone: "bg-[#fbeedd] text-[#9a5a12]" },
-  carddav: { icon: Users, tone: "bg-[#fbeedd] text-[#9a5a12]" },
-  telegram: { icon: Send, tone: "bg-[#def3f7] text-[#136c86]" },
-  signal: { icon: MessageCircle, tone: "bg-[#e5ecfb] text-[#3353a8]" },
+  google_contacts: { icon: Users, tone: "bg-cloud-soft text-cloud" },
+  carddav: { icon: Users, tone: "bg-cloud-soft text-cloud" },
+  telegram: { icon: Send, tone: "bg-network-soft text-network" },
+  signal: { icon: MessageCircle, tone: "bg-event-soft text-event" },
   matrix: { icon: Hash, tone: "bg-fill text-foreground" },
-  whatsapp: { icon: Phone, tone: "bg-[#e1f4e6] text-[#1d7a3a]" },
-  email: { icon: Mail, tone: "bg-[#efe9fb] text-[#6146ad]" },
+  whatsapp: { icon: Phone, tone: "bg-private-soft text-private" },
+  email: { icon: Mail, tone: "bg-mail-soft text-mail" },
 };
 const lookOf = (id: string) => look[id] ?? { icon: Plug, tone: "bg-fill text-foreground" };
 
@@ -164,7 +164,7 @@ export function ConnectionsView({ onPeople }: { onPeople: () => void }) {
               <button
                 key={i.id}
                 onClick={() => setOpen(i)}
-                className="pressable flex items-center gap-3 rounded-[16px] bg-[rgb(255_255_255/0.55)] px-3.5 py-3 text-left shadow-[0_0_0_0.5px_rgb(0_0_0/0.05)] hover:bg-background"
+                className="pressable flex items-center gap-3 rounded-[16px] bg-background/60 px-3.5 py-3 text-left shadow-[0_0_0_0.5px_rgb(0_0_0/0.05)] hover:bg-background"
               >
                 <span className="opacity-60 grayscale-[0.4]">
                   <IntegrationIcon id={i.id} size="sm" />

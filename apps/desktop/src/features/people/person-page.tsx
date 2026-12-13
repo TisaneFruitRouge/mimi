@@ -371,7 +371,7 @@ function Remembered({
               key={n.path}
               onClick={onOpenMemory}
               icon={
-                <IconTile size="sm" className="bg-[#f3e8fd] text-[#8a3ec2]">
+                <IconTile size="sm" className="bg-mail-soft text-mail">
                   <BookOpen />
                 </IconTile>
               }
@@ -462,7 +462,7 @@ function DateTile({ ms, color }: { ms: number; color: string }) {
   return (
     <div
       className="flex size-9 shrink-0 flex-col items-center justify-center rounded-[10px] leading-none"
-      style={{ background: `color-mix(in srgb, ${color} 14%, white)`, color: `color-mix(in srgb, ${color} 60%, #1d1d1f)` }}
+      style={{ background: `color-mix(in srgb, ${color} 14%, var(--background))`, color: `color-mix(in srgb, ${color} 32%, var(--foreground))` }}
     >
       <span className="text-[9px] font-semibold uppercase">{d.toLocaleDateString(DATE_LOCALE, { weekday: "short" })}</span>
       <span className="text-[15px] font-semibold tabular-nums">{d.getDate()}</span>
@@ -495,7 +495,7 @@ function RecentMail({ person: p, onOpenMail }: { person: Person; onOpenMail: () 
                 onOpenMail();
               }}
               icon={
-                <IconTile size="sm" className="bg-[#efe9fb] text-[#6146ad]">
+                <IconTile size="sm" className="bg-mail-soft text-mail">
                   <Mail />
                 </IconTile>
               }

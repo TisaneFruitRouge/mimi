@@ -10,10 +10,10 @@ const buttonVariants = cva(
       variant: {
         default:
           "bg-primary text-primary-foreground shadow-[0_1px_1px_rgb(0_0_0/0.12),inset_0_0.5px_0_rgb(255_255_255/0.12)] hover:bg-primary/88",
-        lime: "bg-lime text-lime-ink shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_1px_rgb(86_118_13/0.18)] hover:brightness-[0.97]",
-        destructive: "bg-destructive text-white hover:bg-destructive/90",
+        lime: "bg-lime text-lime-ink shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.08),0_1px_1px_var(--separator)] hover:brightness-[0.97]",
+        destructive: "bg-danger-fill text-white hover:bg-danger-fill/90",
         outline:
-          "bg-background shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_1px_2px_rgb(0_0_0/0.05)] hover:bg-subtle",
+          "bg-background shadow-[var(--shadow-input)] hover:bg-subtle",
         secondary: "bg-fill text-foreground hover:bg-[rgb(118_118_128/0.18)]",
         ghost: "text-foreground hover:bg-fill",
         link: "text-lime-deep underline-offset-4 hover:underline active:scale-100",

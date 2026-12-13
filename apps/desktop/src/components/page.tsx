@@ -64,7 +64,7 @@ export function Section({
   );
 }
 
-/** iOS-style grouped list: white rounded container with hairline separators. */
+/** iOS-style grouped list: rounded container with hairline separators. */
 export function Grouped({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={cn("grouped flex flex-col", className)}>{children}</div>;
 }

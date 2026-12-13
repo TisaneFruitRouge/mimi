@@ -15,6 +15,7 @@ export type Tab = "chat" | "calendar" | "mail" | "people";
 /** Everything set up once, in the Settings window's sidebar. */
 export type SettingsPage =
   | "general"
+  | "appearance"
   | "personality"
   | "connections"
   | "email"
@@ -161,7 +162,7 @@ function SegmentedControl({ value, onChange }: { value: Tab | null; onChange: (s
                 {active && (
                   <motion.span
                     layoutId="segment"
-                    className="absolute inset-0 rounded-[7px] bg-background shadow-[0_0_0_0.5px_rgb(0_0_0/0.06),0_1px_3px_rgb(0_0_0/0.12)]"
+                    className="absolute inset-0 rounded-[7px] bg-background shadow-card dark:bg-foreground/15"
                     transition={{ type: "spring", stiffness: 520, damping: 38 }}
                   />
                 )}

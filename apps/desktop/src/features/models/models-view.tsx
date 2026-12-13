@@ -598,7 +598,7 @@ function SuggestedCard({
     <Card
       className={cn(
         "flex flex-col gap-3",
-        best && "shadow-[0_0_0_1px_rgb(200_242_93/0.9),0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_-4px_rgb(86_118_13/0.15)]!",
+        best && "shadow-[0_0_0_1px_var(--lime),0_1px_2px_rgb(0_0_0/0.04),0_4px_16px_-4px_var(--separator)]!",
       )}
     >
       <div className="flex items-center justify-between gap-2">
@@ -677,7 +677,7 @@ function GetOllama({ size }: { size: number }) {
 
 function CloudCard({ recommended = false, onAdd }: { recommended?: boolean; onAdd: () => void }) {
   return (
-    <Card className="flex flex-col gap-3 bg-[linear-gradient(180deg,#fff8ec,#ffffff_70%)]!">
+    <Card className="flex flex-col gap-3 bg-[linear-gradient(180deg,var(--cloud-soft),var(--background)_70%)]!">
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 type-headline">
           <Cloud className="size-[18px] text-cloud" /> Cloud models
