@@ -88,12 +88,13 @@ struct MailDecodingTests {
 struct MailReplyTests {
     let account = UUID()
 
-    func message(_ id: Int64, from: String, to: [String], cc: [String] = [], me: Bool = false, attachments: [String] = []) throws -> MailMessage {
+    func message(_ id: Int64, from: String, to: [String], cc: [String] = [], me: Bool = false, attachments: [String] = [], filesKnown: Bool = true) throws -> MailMessage {
         let json: [String: Any] = [
             "id": id, "from": ["name": NSNull(), "email": from],
             "to": to.map { ["name": NSNull(), "email": $0] }, "cc": cc.map { ["name": NSNull(), "email": $0] },
             "date": 1_790_000_000_000, "body": "Body \(id)", "seen": true, "from_me": me,
             "attachments": attachments, "suspicious": false, "has_html": NSNull(),
+            "files_known": filesKnown,
         ]
         return try JSONDecoder().decode(MailMessage.self, from: JSONSerialization.data(withJSONObject: json))
     }
@@ -144,6 +145,8 @@ struct MailReplyTests {
         #expect(f.body.hasSuffix("Body 4"))
         #expect(MailText.forward(try detail(subject: "Fw: x", [message(1, from: "a@b.c", to: [])]))?.subject == "Fw: x")
         #expect(MailText.forward(try detail(subject: "x", [message(1, from: "a@b.c", to: [])]))?.forwardOf == nil)
+        // Its files aren't known yet: they go along rather than being left behind.
+        #expect(MailText.forward(try detail(subject: "x", [message(1, from: "a@b.c", to: [], filesKnown: false)]))?.forwardOf == 1)
     }
 }
 

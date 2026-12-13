@@ -42,7 +42,7 @@ use uuid::Uuid;
 
 use super::net::ImapSession;
 use super::sync::{self, proto};
-use super::{Account, MailError, parse, smtp};
+use super::{Account, MailError, files, parse, smtp};
 use crate::{AppState, now_ms};
 
 /// Live drafts state: one change to the servers' Drafts folders at a time (the sync's
@@ -916,14 +916,7 @@ pub(crate) fn read_draft(raw: &[u8], account: &Account) -> Option<ReadDraft> {
     // Pictures the HTML shows by content id stay in the text; everything else is a file.
     let mut attachments = Vec::new();
     for part in msg.attachments() {
-        let mime = part
-            .content_type()
-            .map(|c| match c.subtype() {
-                Some(sub) => format!("{}/{sub}", c.ctype()),
-                None => c.ctype().to_owned(),
-            })
-            .unwrap_or_else(|| "application/octet-stream".to_owned())
-            .to_ascii_lowercase();
+        let mime = files::content_type(part).to_ascii_lowercase();
         let cid = part
             .content_id()
             .map(|c| {
@@ -938,14 +931,10 @@ pub(crate) fn read_draft(raw: &[u8], account: &Account) -> Option<ReadDraft> {
                         .as_deref()
                         .is_some_and(|h| h.contains(&format!("cid:{c}")))
             });
-        if part.attachment_name().is_none() && cid.is_none() {
-            continue;
-        }
+        let name = files::name_of(part).or_else(|| cid.as_ref().map(|_| "picture".to_owned()));
+        let Some(name) = name else { continue };
         attachments.push(NewMailAttachment {
-            name: part
-                .attachment_name()
-                .map(str::to_owned)
-                .unwrap_or_else(|| "picture".to_owned()),
+            name,
             mime: Some(mime),
             data: base64::engine::general_purpose::STANDARD.encode(part.contents()),
             source: None,

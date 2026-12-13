@@ -145,7 +145,8 @@ account, cancelled on disconnect.
      `UID SEARCH SINCE <90 days ago>` (newest 2,000 per mailbox), later ones
      `UID SEARCH UID <last+1>:*`. Sizes first, then bodies in chunks of 25
      (`BODY.PEEK[]`, so reading doesn't mark mail read); messages over 2 MB are stored
-     with headers only. Each chunk is stored with the high-water mark it reached (only
+     with headers only (their files and HTML come when they're opened: see
+     [Attachments](#attachments)). Each chunk is stored with the high-water mark it reached (only
      over UIDs actually fetched, in order), so a pass that fails or times out part-way
      carries on from there. A message that can't be read, or takes over 20 s to, is
      stored with its headers and a note as its body.
@@ -221,7 +222,8 @@ find older mail; the server can.
 
 - `mail_threads`: subject, last activity, category, summary, `sorted_at`.
 - `mail_messages`: per mailbox and UID: headers, plain-text body, snippet, flags,
-  attachment names; with `mail_fts` for search.
+  attachment names and whether they're all known (`files_known`, migration 0035); with
+  `mail_fts` for search.
 - `mail_sync`: UIDVALIDITY and high-water mark per mailbox.
 - `mail_thread_ids` (migration 0016): thread ids are never reused, so a stale id can't
   reach another conversation.
@@ -256,7 +258,9 @@ The assistant's tools (`tools.rs`):
   [Older mail on the server](#older-mail-on-the-server)).
 - `mail_read_thread` gives each message's `message_id` and its attachments' names with
   the `file` id the draft and send tools take (none for suspicious mail). Sizes aren't
-  kept locally: they're measured when a file is attached.
+  kept locally: they're measured when a file is attached. Files not known yet are looked
+  up first, for up to 10 s; if some still aren't, `attachments_note` says so, so it
+  doesn't tell the user there are none.
 - `mail_draft_reply` and `mail_compose` make a draft, shown in the chat as an editable
   card; nothing is sent. Both take `bcc` and `attachments`.
 - `mail_send` asks for approval (the card shows To, Cc, Bcc, Subject, the whole message
@@ -373,7 +377,8 @@ asked for it), newest first, one conversation at a time.
 - `DELETE /v1/mail/threads/{id}` moves every copy to the account's Trash (found by
   `\Trash` or by name, made if missing) and forgets it here.
 - `forward_of` on a draft re-attaches the original's attachments, fetched from the
-  server.
+  server. The apps also set it while the files aren't known (`files_known`), so none is
+  left behind.
 
 ## Writing: Bcc and attachments
 
@@ -443,6 +448,25 @@ conversation (theirs, not the owner's). The draft card shows them with their nam
 origin and, for photos, a thumbnail; the user can take any of them out before sending.
 
 ## Attachments
+
+**What counts as one** (`files::of`, for listing and for fetching alike): parts with a
+name; then those without one that someone attached, named by what they are
+("Attachment.pdf", an attached email by its subject, "Lease.eml"); then named text meant
+to be shown in the message that Mimi doesn't show. Not the message's own text, signatures,
+delivery reports or unnamed pictures with a content id. At most 100 names are kept. A file
+is fetched by its place in the list, so a change to the rule may only add files at the
+end: places already given out (in the database, in drafts) must keep meaning the same
+file.
+
+**When they aren't known** (`MailMessage.files_known` false): only the headers were read
+(over 2 MB), or the mail was copied before migration 0035, when unnamed files and those
+after the 20th were left out. `GET /v1/mail/threads/{id}` answers at once and looks them
+up in the background (`files::learn_thread`); `mail_changed` then shows them.
+`files::learn` fetches the message once (showing it at the same time waits for the same
+fetch), and keeps its files' names, its HTML if that wasn't known, and the suspicious
+flag, which the headers can't tell. The flag is only ever raised; it must be stored with
+the names, as it's what stops the assistant attaching a hostile email's files. After a
+failure, opening the conversation asks for that message again only 5 minutes later.
 
 Attachments are not stored, only their names. `GET
 /v1/mail/messages/{id}/attachments/{index}` fetches the message from the server and
@@ -1008,7 +1032,12 @@ Mail panel reply drafts get the user's custom instructions only, not the persona
 - `api/tests.rs › mail_flow` has a hostile email and a model that obeys it: the send
   waits on the approval card, and nothing is sent when it's declined. `mail_flow ›
   people_exceptions_and_dont_ask_again` covers permissions.
-- `api/tests/mail_files.rs`: with sending automatic, a hostile email's Bcc to a stranger
+- `mail/files_tests.rs`: which parts are files (unnamed, inline text, after 20 pictures,
+  never signatures or reports), each fetched at its place; large and older mail getting
+  theirs with one fetch, a message the server can't give, and a large email found to be
+  suspicious keeping its files from the assistant.
+- `api/tests/mail_files.rs`: opening a conversation finds a large email's files; with
+  sending automatic, a hostile email's Bcc to a stranger
   and a file to a known person both wait, a path on the computer is refused, a photo
   from another chat can't be attached, and a draft card's photo is sent (but not once
   its chat is a trusted person's).

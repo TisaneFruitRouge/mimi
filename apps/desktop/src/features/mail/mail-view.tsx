@@ -1902,7 +1902,8 @@ function forwardOf(d: MailThreadDetail, m: MailMessage = d.messages.at(-1)!): Ma
     subject,
     body: `\n\n${header}\n\n${m.body}`,
     reply_to: null,
-    forward_of: m.attachments.length > 0 ? m.id : null,
+    // Files not looked up yet go along too, rather than being left behind.
+    forward_of: m.attachments.length > 0 || !m.files_known ? m.id : null,
     attachments: [],
   };
 }

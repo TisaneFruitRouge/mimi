@@ -37,7 +37,7 @@ const POLL_EVERY: Duration = Duration::from_secs(2 * 60);
 /// Longest a full pass may take before the connection is considered stuck.
 const PASS_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// Longest reading one message may take before it's stored unread.
-const PARSE_TIMEOUT: Duration = Duration::from_secs(20);
+pub(super) const PARSE_TIMEOUT: Duration = Duration::from_secs(20);
 const DAY_MS: i64 = 24 * 3600 * 1000;
 
 pub(super) fn proto(e: async_imap::error::Error) -> MailError {
@@ -590,9 +590,10 @@ impl Fetched {
                     parsed.body = "(This message is too large to copy. Open it in your usual \
                                    mail app to read it.)"
                         .to_owned();
-                    // Only the headers were fetched; the HTML comes from the server on
-                    // first view (`mail::content`).
+                    // Only the headers were fetched; the HTML and the files' names come
+                    // from the server when it's opened (`files::learn`).
                     parsed.html = None;
+                    parsed.attachments = None;
                 }
                 parsed
             }
@@ -650,7 +651,7 @@ fn unreadable(raw: &[u8]) -> parse::Parsed {
         subject: String::new(),
         date: None,
         body: String::new(),
-        attachments: Vec::new(),
+        attachments: None,
         automated: false,
         suspicious: false,
         delivered_to: Vec::new(),
@@ -660,8 +661,9 @@ fn unreadable(raw: &[u8]) -> parse::Parsed {
     parsed.body =
         "(This message couldn't be read here. Open it in your usual mail app to read it.)"
             .to_owned();
-    // "No HTML", not "unknown": showing it must not fetch and parse it again.
+    // "None", not "unknown": showing it must not fetch and parse it again.
     parsed.html = Some(String::new());
+    parsed.attachments = Some(Vec::new());
     parsed
 }
 

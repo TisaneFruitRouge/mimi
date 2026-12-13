@@ -134,11 +134,15 @@ nonisolated struct MailMessage: Codable, Sendable, Identifiable, Hashable {
     var suspicious: Bool
     /// Whether there's an HTML version to show as sent; `nil` until known.
     var hasHtml: Bool?
+    /// Whether `attachments` lists all its files. When false, the computer looks them up
+    /// when the conversation is opened.
+    var filesKnown: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, from, to, cc, date, body, seen, attachments, suspicious
         case fromMe = "from_me"
         case hasHtml = "has_html"
+        case filesKnown = "files_known"
     }
 
     init(from decoder: Decoder) throws {
@@ -154,6 +158,7 @@ nonisolated struct MailMessage: Codable, Sendable, Identifiable, Hashable {
         attachments = try c.decodeIfPresent([String].self, forKey: .attachments) ?? []
         suspicious = try c.decodeIfPresent(Bool.self, forKey: .suspicious) ?? false
         hasHtml = try c.decodeIfPresent(Bool.self, forKey: .hasHtml)
+        filesKnown = try c.decodeIfPresent(Bool.self, forKey: .filesKnown) ?? true
     }
 }
 

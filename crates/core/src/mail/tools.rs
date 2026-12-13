@@ -269,6 +269,11 @@ async fn addresses_of(state: &AppState, name: &str) -> Vec<String> {
 
 /// Characters of mail text handed to the model per conversation.
 const READ_BUDGET: usize = 12_000;
+/// Longest reading a conversation waits for files that aren't known yet.
+const LEARN_FILES_FOR: std::time::Duration = std::time::Duration::from_secs(10);
+/// Next to a message whose files still aren't known.
+const FILES_UNKNOWN: &str = "This email's attachments couldn't be checked just now: it may \
+have some that aren't listed. Don't say it has none.";
 
 struct ReadThread;
 
@@ -313,9 +318,14 @@ impl Tool for ReadThread {
     ) -> BoxFuture<'a, Result<Value, String>> {
         async move {
             let id = args["thread_id"].as_i64().ok_or("thread_id is required")?;
-            let detail = super::thread(&ctx.state, id)
-                .await?
-                .ok_or("No conversation has that id. Use mail_search to find it.")?;
+            let missing = "No conversation has that id. Use mail_search to find it.";
+            let mut detail = super::thread(&ctx.state, id).await?.ok_or(missing)?;
+            if detail.messages.iter().any(|m| !m.files_known) {
+                let learning = super::files::learn_thread(&ctx.state, &detail);
+                // Out of time, what was found so far still counts.
+                let _ = tokio::time::timeout(LEARN_FILES_FOR, learning).await;
+                detail = super::thread(&ctx.state, id).await?.ok_or(missing)?;
+            }
             // Newest first within the budget, shown oldest first.
             let mut messages = Vec::new();
             let mut used = 0;
@@ -334,6 +344,7 @@ impl Tool for ReadThread {
                     "date": local_time(m.date),
                     "text": text,
                     "attachments": attachments_json(m),
+                    "attachments_note": (!m.files_known).then_some(FILES_UNKNOWN),
                     "suspicious": m.suspicious.then_some(SUSPICIOUS),
                 }));
             }

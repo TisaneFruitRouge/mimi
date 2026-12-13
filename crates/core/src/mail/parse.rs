@@ -1,8 +1,10 @@
 //! Turning raw messages into what Mimi stores and shows: plain text only, with hidden
 //! HTML removed (mail can hide instructions aimed at the assistant in invisible text).
 
-use mail_parser::{Address, HeaderValue, MessageParser, MimeHeaders, PartType};
+use mail_parser::{Address, HeaderValue, MessageParser, PartType};
 use mimi_protocol::MailAddress;
+
+use super::files;
 
 /// Longest body kept per message. Longer mail is cut (it's still on the server).
 pub const MAX_BODY: usize = 60_000;
@@ -19,7 +21,8 @@ pub struct Parsed {
     /// Milliseconds since the epoch, from the Date header.
     pub date: Option<i64>,
     pub body: String,
-    pub attachments: Vec<String>,
+    /// The names of its files (`files::of`). `None`: not known, only its headers were read.
+    pub attachments: Option<Vec<String>>,
     /// Newsletters, notifications and other mail no person wrote by hand.
     pub automated: bool,
     /// Contains instructions aimed at an AI assistant, in its visible or hidden text
@@ -61,10 +64,10 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
             _ => String::new(),
         },
     };
-    let attachments = msg
-        .attachments()
-        .filter_map(|p| p.attachment_name().map(str::to_owned))
-        .take(20)
+    let attachments = files::of(&msg)
+        .into_iter()
+        .map(|(name, _)| name)
+        .take(files::MAX_NAMES)
         .collect();
     let header = |name: &str| msg.header_raw(name).map(|v| v.trim().to_owned());
     let automated = header("List-Unsubscribe").is_some()
@@ -86,7 +89,7 @@ pub fn parse(raw: &[u8]) -> Option<Parsed> {
         date: msg.date().map(|d| d.to_timestamp() * 1000),
         from,
         body,
-        attachments,
+        attachments: Some(attachments),
         automated,
         suspicious,
         delivered_to: DELIVERY_HEADERS
@@ -118,36 +121,25 @@ pub struct Attachment {
     pub data: Vec<u8>,
 }
 
-/// The `index`th named attachment of a raw message, in the order `Parsed::attachments`
+/// The `index`th attachment of a raw message, in the order `Parsed::attachments`
 /// lists them.
 pub fn attachment(raw: &[u8], index: usize) -> Option<Attachment> {
     attachments(raw).into_iter().nth(index)
 }
 
-/// Every named attachment of a raw message, in the order `Parsed::attachments` lists them.
+/// Every attachment of a raw message, in the order `Parsed::attachments` lists them.
 pub fn attachments(raw: &[u8]) -> Vec<Attachment> {
     let Some(msg) = MessageParser::default().parse(raw) else {
         return Vec::new();
     };
-    msg.attachments()
-        .filter(|p| p.attachment_name().is_some())
-        .filter_map(to_attachment)
-        .collect()
-}
-
-fn to_attachment(part: &mail_parser::MessagePart) -> Option<Attachment> {
-    let content_type = part
-        .content_type()
-        .map(|c| match c.subtype() {
-            Some(sub) => format!("{}/{sub}", c.ctype()),
-            None => c.ctype().to_owned(),
+    files::of(&msg)
+        .into_iter()
+        .map(|(name, part)| Attachment {
+            name,
+            content_type: files::content_type(part),
+            data: part.contents().to_vec(),
         })
-        .unwrap_or_else(|| "application/octet-stream".to_owned());
-    Some(Attachment {
-        name: part.attachment_name()?.to_owned(),
-        content_type,
-        data: part.contents().to_vec(),
-    })
+        .collect()
 }
 
 /// The first (top-most, most recently added) instance of a header, raw.

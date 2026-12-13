@@ -14,4 +14,9 @@ suspicious: boolean,
  * Whether it has an HTML version to show as it was sent. `None` until known (mail
  * copied before Mimi kept it, found out the first time it's shown).
  */
-has_html: boolean | null, };
+has_html: boolean | null, 
+/**
+ * Whether `attachments` lists all its files. When false (mail too large to copy, or
+ * copied by an older version), they're looked up when the conversation is opened.
+ */
+files_known: boolean, };

@@ -55,6 +55,35 @@ async fn reject(h: &Harness, action: &mimi_protocol::Action) {
     assert_eq!(status, 200);
 }
 
+/// Opening a conversation looks up the files of mail too large to copy, whichever way
+/// its text is shown (nothing here asks for the message's content).
+#[tokio::test]
+async fn opening_a_conversation_finds_the_files_of_large_mail() {
+    let fake = FakeMail::start(ME, "app-pass").await;
+    let filler = format!("{}\r\n", "Balance: 1200 ".repeat(5)).repeat(30_000);
+    let raw = statement().replace("Balance: 1200", &filler);
+    assert!(raw.len() > 2_000_000);
+    fake.deliver("INBOX", &raw, crate::now_ms() - 3_600_000, &[]);
+    let h = Harness::new().await;
+    connect(&h, &fake, 1).await;
+    let get = async |path: String| h.call(reqwest::Method::GET, &path, Value::Null).await.1;
+    let id = get("/mail/threads".to_owned()).await[0]["id"].clone();
+
+    let first = get(format!("/mail/threads/{id}")).await;
+    assert_eq!(first["messages"][0]["files_known"], false);
+    for _ in 0..100 {
+        let detail = get(format!("/mail/threads/{id}")).await;
+        let m = &detail["messages"][0];
+        if m["files_known"] == true {
+            assert_eq!(m["attachments"], json!(["statement.pdf"]));
+            assert_eq!(fake.bodies_sent(), 1);
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("its files were never found");
+}
+
 /// With sending automatic and Sam someone the user has written to, a hidden copy to a
 /// stranger still waits, and so does any file, even to Sam alone. The card names the
 /// blind copy and each file with its size and where it's from; what's approved is sent.

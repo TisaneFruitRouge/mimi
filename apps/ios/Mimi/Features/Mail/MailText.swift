@@ -127,7 +127,8 @@ nonisolated enum MailText {
             from: d.thread.receivedOn,
             subject: prefixed(d.thread.subject, "Fwd:", already: ["fwd", "fw", "tr", "wg"]),
             body: "\n\n\(header.joined(separator: "\n"))\n\n\(m.body)",
-            forwardOf: m.attachments.isEmpty ? nil : m.id
+            // Files not looked up yet go along too, rather than being left behind.
+            forwardOf: m.attachments.isEmpty && m.filesKnown ? nil : m.id
         )
     }
 

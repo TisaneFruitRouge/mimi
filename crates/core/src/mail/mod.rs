@@ -25,6 +25,7 @@ pub mod batch;
 pub mod contacts;
 pub mod discover;
 pub mod drafts;
+pub mod files;
 pub mod flags;
 pub mod folders;
 pub mod images;
@@ -107,6 +108,8 @@ pub struct Mail {
     pokes: Mutex<HashMap<Uuid, Arc<Notify>>>,
     /// Wakes the sorting queue when new mail arrives.
     pub triage_wake: Notify,
+    /// Emails whose files are being found out from the server.
+    pub learning: files::Learning,
     /// Fetches an email's pictures when the user asks for them.
     pub images: images::Fetcher,
     /// Asks a mailing list's website to unsubscribe the user, on their click.

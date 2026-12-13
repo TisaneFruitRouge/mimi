@@ -31,7 +31,7 @@ use mail_parser::{MimeHeaders, PartType};
 use markup5ever_rcdom::{Handle, NodeData, RcDom};
 use mimi_protocol::MailContent;
 
-use super::{images, parse, store};
+use super::{files, images, parse, store};
 use crate::AppState;
 
 /// Most HTML kept per message, not counting its inline pictures. Bigger mail is shown
@@ -76,14 +76,6 @@ pub fn stored_html(msg: &mail_parser::Message) -> String {
         })
         .collect();
     for_storage(html, &inline)
-}
-
-/// `stored_html` of a raw message, for mail fetched from the server after it was copied.
-pub fn stored_html_of(raw: &[u8]) -> String {
-    mail_parser::MessageParser::default()
-        .parse(raw)
-        .map(|m| stored_html(&m))
-        .unwrap_or_default()
 }
 
 /// HTML made safe to keep: hidden text out, then sanitized, with pictures from other
@@ -550,7 +542,7 @@ pub async fn content(
         .ok_or("That email isn't here any more.")?;
     let html = match html {
         Some(html) => html,
-        None => fetch_html(state, message).await.unwrap_or_default(),
+        None => learn_html(state, message).await.unwrap_or_default(),
     };
     if html.is_empty() {
         return Ok(MailContent {
@@ -576,28 +568,16 @@ pub async fn content(
     .map_err(|e| e.to_string())
 }
 
-/// The HTML of a message copied before it was kept, from the server; kept from now on.
-/// `None` when the server can't be reached (it's tried again next time).
-async fn fetch_html(state: &AppState, message: i64) -> Option<String> {
-    let raw = match super::source(state, message).await {
-        Ok(raw) => raw,
-        Err(e) => {
-            tracing::info!(message, "couldn't fetch an email's HTML: {e}");
-            return None;
-        }
-    };
-    let html = tokio::task::spawn_blocking(move || stored_html_of(&raw))
-        .await
-        .ok()?;
-    let kept = html.clone();
-    if let Err(e) = state
-        .db
-        .call(move |c| store::set_html(c, message, &kept))
-        .await
-    {
-        tracing::warn!(message, "couldn't keep an email's HTML: {e}");
+/// The HTML of a message copied before it was kept, or too large to copy, from the
+/// server; kept from now on, with its files' names. `None` when the server can't be
+/// reached (it's tried again next time).
+async fn learn_html(state: &AppState, message: i64) -> Option<String> {
+    if let Err(e) = files::learn(state, message, true).await {
+        tracing::info!(message, "couldn't fetch an email's HTML: {e}");
+        return None;
     }
-    Some(html)
+    let found = state.db.call(move |c| store::html(c, message)).await;
+    found.ok().flatten()?.0
 }
 
 // --- Formatted text ---------------------------------------------------------------------
@@ -1167,6 +1147,11 @@ mod tests {
 
     fn stored(html: &str) -> String {
         for_storage(html, &HashMap::new())
+    }
+
+    /// `stored_html` of a raw message.
+    fn stored_html_of(raw: &[u8]) -> String {
+        stored_html(&mail_parser::MessageParser::default().parse(raw).unwrap())
     }
 
     #[test]

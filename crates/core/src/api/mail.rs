@@ -118,11 +118,20 @@ pub async fn thread(
 ) -> ApiResult<MailThreadDetail> {
     // Older mail found by a search stays a while after it was last opened.
     mail::older::opened(&state, id).await;
-    mail::thread(&state, id)
+    let detail = mail::thread(&state, id)
         .await
         .map_err(AppError::internal)?
-        .map(Json)
-        .ok_or_else(|| AppError::not_found("Conversation"))
+        .ok_or_else(|| AppError::not_found("Conversation"))?;
+    // Files not known yet are looked up without keeping the conversation waiting.
+    if detail.messages.iter().any(|m| !m.files_known) {
+        let (state, detail) = (state.clone(), detail.clone());
+        tokio::spawn(async move {
+            if mail::files::learn_thread(&state, &detail).await {
+                mail::changed(&state);
+            }
+        });
+    }
+    Ok(Json(detail))
 }
 
 pub async fn read(

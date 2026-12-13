@@ -75,9 +75,9 @@ pub fn insert(c: &Connection, m: &NewMessage) -> rusqlite::Result<Option<i64>> {
         "INSERT INTO mail_messages (connection_id, mailbox, folder, uid, thread_id, message_id,
             in_reply_to, refs, from_name, from_email, to_json, cc_json, subject, date, body,
             snippet, attachments, seen, flagged, outgoing, automated, received_on, suspicious,
-            html)
+            html, files_known)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17,
-            ?18, ?19, ?20, ?21, ?22, ?23, ?24)",
+            ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25)",
         params![
             conn,
             m.mailbox,
@@ -95,7 +95,8 @@ pub fn insert(c: &Connection, m: &NewMessage) -> rusqlite::Result<Option<i64>> {
             date,
             p.body,
             parse::snippet(&p.body),
-            serde_json::to_string(&p.attachments).expect("names serialize"),
+            serde_json::to_string(p.attachments.as_deref().unwrap_or_default())
+                .expect("names serialize"),
             m.seen,
             m.flagged,
             m.outgoing,
@@ -104,6 +105,7 @@ pub fn insert(c: &Connection, m: &NewMessage) -> rusqlite::Result<Option<i64>> {
             // Only what's really the user's own: a From line naming them can be forged.
             p.suspicious && m.folder != "sent",
             p.html,
+            p.attachments.is_some(),
         ],
     )?;
     super::unsubscribe::store_headers(c, c.last_insert_rowid(), &p.list)?;
@@ -370,14 +372,21 @@ pub fn backfill_suspicious(c: &Connection, conn: Uuid) -> rusqlite::Result<usize
             params![id, flagged],
         )?;
         if flagged {
-            set_sorted(c, *thread, MailCategory::Other, None)?;
-            c.execute(
-                "UPDATE mail_threads SET summary = NULL WHERE id = ?1",
-                [thread],
-            )?;
+            unsort_suspicious(c, *thread)?;
         }
     }
     Ok(rows.len())
+}
+
+/// A conversation found to be suspicious after it was stored: it leaves "Needs a reply",
+/// and its summary goes.
+fn unsort_suspicious(c: &Connection, thread: i64) -> rusqlite::Result<()> {
+    set_sorted(c, thread, MailCategory::Other, None)?;
+    c.execute(
+        "UPDATE mail_threads SET summary = NULL WHERE id = ?1",
+        [thread],
+    )?;
+    Ok(())
 }
 
 /// Every address one account's mail arrived at.
@@ -684,7 +693,8 @@ pub fn detail(
 pub fn messages(c: &Connection, thread: i64, me: &[String]) -> rusqlite::Result<Vec<MailMessage>> {
     let mut stmt = c.prepare(
         "SELECT id, from_name, from_email, to_json, cc_json, date, body, seen, outgoing, attachments,
-                message_id, coalesce(suspicious, 0), html IS NULL, html = ''
+                message_id, coalesce(suspicious, 0), html IS NULL, html = '',
+                files_known
          FROM mail_messages WHERE thread_id = ?1 ORDER BY date, id",
     )?;
     let rows = stmt.query_map([thread], |r| {
@@ -710,6 +720,7 @@ pub fn messages(c: &Connection, thread: i64, me: &[String]) -> rusqlite::Result<
                     true => None,
                     false => Some(!r.get::<_, bool>(13)?),
                 },
+                files_known: r.get(14)?,
             },
         ))
     })?;
@@ -841,13 +852,58 @@ pub fn html(c: &Connection, message: i64) -> rusqlite::Result<Option<(Option<Str
     .optional()
 }
 
-/// Keeps a message's HTML for display, fetched after it was copied.
-pub fn set_html(c: &Connection, message: i64, html: &str) -> rusqlite::Result<()> {
+/// Whether a message's HTML and files are both known. Also true for one that isn't here
+/// any more: there's nothing to find out.
+pub fn is_known(c: &Connection, message: i64) -> rusqlite::Result<bool> {
+    c.query_row(
+        "SELECT html IS NOT NULL AND files_known FROM mail_messages WHERE id = ?1",
+        [message],
+        |r| r.get(0),
+    )
+    .optional()
+    .map(|known| known.unwrap_or(true))
+}
+
+/// Keeps what reading a whole message found after it was copied (`files::learn`): its
+/// files, its HTML if it wasn't known, and whether it's suspicious, which its headers
+/// alone can't tell. `None` when it couldn't be read. Returns whether its files or the
+/// warning changed.
+pub fn learned(c: &Connection, message: i64, found: Option<&Parsed>) -> rusqlite::Result<bool> {
+    let Some((thread, sent, files, suspicious)) = c
+        .query_row(
+            "SELECT thread_id, folder = 'sent', attachments, coalesce(suspicious, 0)
+             FROM mail_messages WHERE id = ?1",
+            [message],
+            |r| {
+                Ok((
+                    r.get::<_, i64>(0)?,
+                    r.get::<_, bool>(1)?,
+                    r.get::<_, String>(2)?,
+                    r.get::<_, bool>(3)?,
+                ))
+            },
+        )
+        .optional()?
+    else {
+        return Ok(false);
+    };
+    let names = match found.and_then(|p| p.attachments.as_ref()) {
+        Some(names) => serde_json::to_string(names).expect("names serialize"),
+        None => files.clone(),
+    };
+    let html = found.and_then(|p| p.html.as_deref()).unwrap_or_default();
+    // Only ever raised: what made it suspicious before still does.
+    let newly = !suspicious && !sent && found.is_some_and(|p| p.suspicious);
     c.execute(
-        "UPDATE mail_messages SET html = ?2 WHERE id = ?1",
-        params![message, html],
+        "UPDATE mail_messages SET attachments = ?2, files_known = 1, html = coalesce(html, ?3),
+            suspicious = CASE WHEN ?4 THEN 1 ELSE suspicious END
+         WHERE id = ?1",
+        params![message, names, html, newly],
     )?;
-    Ok(())
+    if newly {
+        unsort_suspicious(c, thread)?;
+    }
+    Ok(newly || names != files)
 }
 
 /// Where a thread's messages live on the server: (connection, mailbox, uid).
