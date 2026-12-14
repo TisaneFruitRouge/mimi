@@ -21,7 +21,7 @@
   --canvas: #f5f5f7;
   --background: #ffffff;
   --foreground: #1d1d1f;
-  --muted: #6e6e73;
+  --muted: #5b5c63;
   --subtle: #f0f0f3;
   --fill: rgb(118 118 128 / 0.12);
   --fill-strong: rgb(118 118 128 / 0.18);
@@ -193,6 +193,9 @@ code,
   cursor: pointer;
   transition: transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1.4), background-color 0.15s, box-shadow 0.15s;
 }
+.button[hidden] {
+  display: none;
+}
 .button:active {
   transform: scale(0.97);
 }
@@ -226,74 +229,149 @@ code,
 /* --- Hero --------------------------------------------------------------------------- */
 
 .hero {
-  padding-top: 72px;
-  padding-bottom: 40px;
-  text-align: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 48px;
+  padding-block: 72px 40px;
 }
-.hero .character {
-  width: 156px;
-  height: 156px;
-  margin: 0 auto 20px;
-  overflow: visible;
+.intro .eyebrow {
+  color: var(--private);
+  margin-bottom: 16px;
 }
 .hero h1 {
-  font-size: 56px;
-  letter-spacing: -0.035em;
-  line-height: 1;
-}
-.hero .promise {
-  margin: 16px auto 0;
-  max-width: 760px;
+  font-size: clamp(44px, 5vw, 60px);
+  letter-spacing: -0.045em;
+  line-height: 1.04;
   text-wrap: balance;
-  font-size: 28px;
-  font-weight: 550;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
 }
 .hero .lede {
-  margin: 16px auto 0;
-  max-width: 580px;
+  margin-top: 20px;
+  max-width: 46ch;
   text-wrap: pretty;
   color: var(--muted);
-  font-size: 17px;
+  font-size: 18px;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 10px;
   margin-top: 28px;
 }
-.facts {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: var(--fill);
+.local-note,
+.download-note {
+  margin-top: 12px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
+}
+.intro p a,
+.phone p a {
+  text-underline-offset: 3px;
+}
+.examples {
+  background: #d3ecef url("opal-light.webp") center / cover;
+  border-radius: 30px;
+  padding: 32px;
+}
+.character {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 12px;
+  overflow: visible;
+}
+.examples fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 0;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: var(--shadow-raised);
+}
+.examples legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+.topics {
+  clear: both;
+  display: flex;
+  padding: 3px;
+  background: var(--fill);
+  border-radius: 12px;
+}
+.topics label {
+  flex: 1;
+  position: relative;
+  padding: 8px 0;
+  font-size: 14px;
   font-weight: 500;
+  text-align: center;
+  border-radius: 9px;
 }
-.pill.private {
+.topics input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.topics label:has(:checked) {
+  background: var(--background);
+  box-shadow: var(--shadow-card);
+}
+.topics label:has(:focus-visible) {
+  outline: 2px solid var(--lime-deep);
+  outline-offset: 2px;
+}
+.conversation {
+  display: grid;
+  margin-top: 20px;
+}
+.conversation > div {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+fieldset:has([value="calendar"]:checked) [data-topic="calendar"],
+fieldset:has([value="mail"]:checked) [data-topic="mail"],
+fieldset:has([value="reminders"]:checked) [data-topic="reminders"] {
+  visibility: visible;
+}
+@supports not selector(:has(input)) {
+  .topics {
+    display: none;
+  }
+  .conversation > div:first-child {
+    visibility: visible;
+  }
+}
+.conversation p:first-child {
+  width: fit-content;
+  max-width: 92%;
+  margin: 0 0 14px auto;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
   background: var(--private-soft);
-  color: var(--private);
+  color: #134a3c;
 }
-.pill .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
+
+/* Phone */
+.phone {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+.phone h3 {
+  margin-top: 0;
+}
+.phone p + p,
+.phone .button {
+  margin-top: 16px;
 }
 
 /* --- The character (same drawing and motion as components/assistant-avatar.tsx) ---- */
@@ -553,12 +631,6 @@ section {
 .packages a.yours {
   box-shadow: inset 0 0 0 1.5px var(--lime-deep);
 }
-.download-note {
-  margin-top: 12px;
-  color: var(--muted);
-  font-size: 14px;
-  text-align: center;
-}
 .packages strong {
   display: block;
   font-size: 14.5px;
@@ -731,6 +803,21 @@ footer a:hover {
 }
 
 @media (max-width: 900px) {
+  .hero {
+    max-width: 620px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding-block: 48px 24px;
+  }
+  .intro {
+    text-align: center;
+  }
+  .hero .lede {
+    margin-inline: auto;
+  }
+  .actions {
+    justify-content: center;
+  }
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -743,6 +830,9 @@ footer a:hover {
   .packages {
     grid-template-columns: minmax(0, 1fr);
   }
+  .actions .button {
+    flex-grow: 1;
+  }
 }
 
 @media (max-width: 640px) {
@@ -752,25 +842,40 @@ footer a:hover {
   .bar nav a.optional {
     display: none;
   }
-  .hero {
-    padding-top: 48px;
-    padding-bottom: 24px;
+  .bar nav a {
+    padding-inline: 6px;
   }
-  .hero .character {
-    width: 128px;
-    height: 128px;
+  .hero {
+    padding-top: 36px;
   }
   .hero h1 {
-    font-size: 44px;
-  }
-  .hero .promise {
-    font-size: 23px;
+    font-size: 40px;
   }
   .hero .lede {
     font-size: 16px;
+    margin-top: 14px;
   }
-  .actions .button {
-    flex: 1 1 100%;
+  .actions {
+    margin-top: 20px;
+  }
+  .examples {
+    padding: 16px;
+    border-radius: 22px;
+  }
+  .character {
+    width: 88px;
+    height: 88px;
+  }
+  .examples fieldset {
+    padding: 14px;
+    border-radius: 16px;
+  }
+  .topics label {
+    font-size: 13px;
+  }
+  .phone {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
   section {
     padding: 36px 0;

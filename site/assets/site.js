@@ -46,9 +46,16 @@ async function pickDownload() {
   if (!download) return;
   const ua = navigator.userAgent;
   const platform = navigator.userAgentData?.platform ?? navigator.platform ?? "";
-  // Phones and tablets say "Mac" or "Linux" too; Mimi doesn't run there. (An iPad
-  // passes for a Mac, except that it has a touchscreen.)
-  if (/iPhone|iPad|Android/i.test(ua)) return;
+  if (/iPhone/i.test(ua)) {
+    download.href = "#iphone";
+    download.querySelector("span").textContent = "Mimi for iPhone";
+    download.querySelector("svg").remove();
+    note.textContent = "Pairs with Mimi on a Mac or Linux computer.";
+    note.hidden = false;
+    return;
+  }
+  // Avoid offering a desktop installer on Android or an iPad reporting itself as a Mac.
+  if (/iPad|Android/i.test(ua)) return;
   if (/Mac/i.test(platform) && navigator.maxTouchPoints <= 1) {
     // Browsers built on Chromium can tell Apple silicon from Intel; Safari and Firefox
     // always say "Intel", so Apple silicon (every Mac since late 2020) is the default.
@@ -69,9 +76,9 @@ async function pickDownload() {
         link("Mac with Intel?", LATEST + "Mimi_x64.dmg"),
       ]);
     }
-  } else if (/Linux/i.test(platform)) {
+  } else if (/Linux/i.test(platform) && !/arm|aarch64/i.test(platform + ua)) {
     point("Mimi_amd64.AppImage", "Download for Linux", "linux", [
-      "An AppImage, which runs on any distribution. ",
+      "AppImage for 64-bit Intel and AMD. ",
       link("Prefer a .deb or .rpm?", "#install"),
     ]);
   }

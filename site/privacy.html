@@ -45,7 +45,7 @@
     <main id="main" class="wrap doc">
       <header>
         <h1>Privacy policy</h1>
-        <p>Last updated <time datetime="2026-11-19">19 November 2026</time></p>
+        <p>Last updated <time datetime="2026-12-14">14 December 2026</time></p>
       </header>
 
       <div class="card summary">
@@ -53,10 +53,10 @@
         <ul>
           <li>Mimi is an app that runs on your own computer. There is no Mimi server.</li>
           <li>The Mimi project collects nothing: no account, no analytics, no telemetry.</li>
-          <li>Your conversations, memories, email, calendars and contacts stay on your computer, in an encrypted database.</li>
+          <li>Mimi keeps its database on your computer and encrypts it. You can also access it from a paired iPhone.</li>
           <li>
-            Mimi contacts other services, such as Google or Telegram, only when you use a feature that needs them, and
-            always straight from your computer.
+            Connected services and cloud models receive the information they need for the features you choose.
+            <a href="#iphone">Phone access</a> uses an encrypted connection.
           </li>
           <li>Data from Google is used only to show and manage your calendar for you. It is never sent to the Mimi project.</li>
         </ul>
@@ -65,13 +65,13 @@
       <div class="prose">
         <h2 id="who">Who this covers</h2>
         <p>
-          This policy covers the Mimi app and this website. Mimi is a free, open-source project published on
+          This policy covers the Mimi desktop and iPhone apps and this website. Mimi is a free, open-source project published on
           <a href="https://github.com/TisaneFruitRouge/mimi">GitHub</a>. "We" means the people who make Mimi.
         </p>
 
         <h2 id="collect">What we collect</h2>
         <p>
-          Nothing. Mimi runs entirely on your computer, and we don't operate any server for it. There's no account to
+          Nothing. We don’t operate a server for Mimi. There's no account to
           create, and the app sends us no analytics, usage statistics, crash reports or telemetry. We never receive
           your conversations, your memories, your email, your calendars, your contacts or anything else you do in
           Mimi.
@@ -79,7 +79,7 @@
 
         <h2 id="stored">Where your data is kept</h2>
         <p>
-          Everything Mimi keeps is stored on your computer: your conversations, what it remembers about you, your email,
+          Mimi stores your conversations on your computer along with what it remembers about you, your email,
           your contacts, your reminders, and the passwords and sign-ins for the accounts you connect. It's kept in an
           encrypted database. The key to that database is kept in your computer's keychain, or, on a system without
           one, in a file that only your user account can read.
@@ -91,8 +91,8 @@
 
         <h2 id="third-parties">When Mimi contacts other services</h2>
         <p>
-          Mimi connects to another service only when you use a feature that needs it, and always directly from your
-          computer. Nothing passes through us. Each of these services has its own privacy policy.
+          Mimi connects to another service only when you use a feature that needs it. Nothing passes through us.
+          Each of these services has its own privacy policy.
         </p>
         <ul>
           <li>
@@ -113,6 +113,10 @@
             Telegram's servers and are not end-to-end encrypted, so Telegram can read them.
           </li>
           <li>
+            <strong>Signal and Matrix</strong>, if you connect them. Messages pass through Signal or your Matrix
+            server. Signal messages are encrypted end to end. In Matrix, encryption depends on the room.
+          </li>
+          <li>
             <strong>Hugging Face</strong>, when you download an AI model for Mimi to run on your computer. Only the
             model file is requested.
           </li>
@@ -127,24 +131,24 @@
             emails it sorts are sent to TypeSafe for that.
           </li>
           <li>
-            <strong>GitHub</strong>, only if you turn on "Check for new versions", which is off by default. Mimi then
-            asks GitHub for the latest release about once a day. The request carries no information about you. The install
-            command also downloads Mimi from GitHub.
-          </li>
-          <li>
-            <strong>number 0's relays</strong>, only once you pair a phone. The phone connects straight to your
-            computer when it can. When it can't, their relay servers pass the traffic along; it is encrypted end to
-            end, so they can't read it. Mimi's settings say so, and let you use your own relay instead.
+            <strong>GitHub</strong>, when you install Mimi, download speech packs or turn on "Check for new versions".
+            That check runs about once a day and is off by default. Speech recognition and reading aloud run on
+            your computer. Mimi keeps the words you send in chat and discards the recording.
           </li>
         </ul>
 
         <h2 id="iphone">Mimi for iPhone</h2>
         <p>
-          The iPhone app is a window onto the Mimi on your computer. It collects nothing and sends nothing to us or to
-          anyone else: it talks only to your own computer, over the encrypted connection described above. On the phone
-          it keeps the key that pairs it with your computer and a few display preferences, nothing else. It uses the
-          camera only to scan the pairing code shown on your computer. Its demo uses made-up sample data that never
-          leaves the phone. Removing the app, or unpairing the phone in Mimi's settings, removes its access.
+          The app uses your camera to scan a pairing code on your computer. You can also paste a pairing link.
+          The phone stores its key and sign-in details in the iPhone Keychain. It reads your chats, mail and
+          calendar from your computer. The demo uses sample data that stays on the phone.
+        </p>
+        <p>
+          While a pairing code is active or a phone is paired, Mimi uses public services run by number 0,
+          the makers of iroh, to help your devices find each other. Your phone connects directly when possible.
+          Otherwise a relay passes along the traffic. The connection is encrypted end to end, so the relay
+          can’t read the contents. You can choose your own relay or remove a phone in Settings › Phone
+          on your computer. Removing a phone cuts off its access immediately.
         </p>
 
         <h2 id="google">Google user data</h2>
@@ -189,10 +193,9 @@
 
         <h3>Sharing</h3>
         <p>
-          Your Google data is never sent to the Mimi project, and Mimi doesn't give it to anyone else. It leaves your
-          computer only when you direct it to: if you've chosen a cloud AI model, the event details needed to answer a
-          question you ask go to that service as part of your request; and if you have Mimi send you reminders or
-          summaries through Telegram, those messages go through Telegram.
+          The Mimi project never receives your Google data. If you choose a cloud AI model, that service receives
+          the event details needed to answer your question. Reminders or summaries you request in a messaging
+          app go through that service. A paired iPhone can also display your calendar.
         </p>
 
         <h3>Removing Mimi's access</h3>
