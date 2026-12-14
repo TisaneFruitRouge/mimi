@@ -254,15 +254,20 @@ The `motion` library (`motion/react`):
 
 ## The assistant's character
 
-`components/assistant-avatar.tsx`: a lime mochi with a sprout, never named or lettered.
+`components/assistant-avatar.tsx` shows the landing page's fuzzy lime mochi with two
+leaves, glossy eyes and rosy cheeks. Never name or letter it.
 
 - `AssistantAvatar` (`size`, `mood`: idle, thinking, happy, listening, sleepy) is used
   sparingly: the welcome (happy, then idle), the empty new chat, the "Thinking" status
   before a reply starts (gone once text arrives, so it's not an avatar on messages) and
-  the offline screen (sleepy).
-- `AssistantGlyph` is the still version inside `LogoMark`.
-- The app icon is the same drawing: `apps/desktop/src-tauri/icons/source/` (master SVGs +
-  `regenerate.sh`). Change them together.
+  the offline screen (sleepy). It listens while editing the personality.
+- The desktop SVG and iPhone Canvas use the same 100×100 grid. The sprout pivots
+  independently of the body and the face is drawn live. Keep the smile, cheeks and
+  catchlights at small sizes. Reduce Motion keeps the expression and stops the motion.
+- `apps/desktop/src-tauri/icons/source/` holds both cutouts and the still pose in
+  `mascot.svg`. Keep that pose in sync with both apps. Run its `regenerate.sh` for the
+  desktop icons, web layers and favicon (also `AssistantGlyph` inside `LogoMark`), then
+  `apps/ios/Icon/regenerate.sh` for the iPhone icon and animation layers.
 
 ## Desktop window
 

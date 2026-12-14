@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuilds every app icon in src-tauri/icons/ from the master drawings in this folder:
-# icon.svg for most sizes, icon-small.svg (fewer details, larger character) for 16-32 px.
+# icon.svg for most sizes, icon-small.svg (larger character) for 16-32 px.
 # Needs rsvg-convert (librsvg), ImageMagick 7 (`magick`), node, and the app's
 # node_modules (for `tauri icon`). Run it from anywhere.
 set -euo pipefail
@@ -18,9 +18,10 @@ render icon.svg 1024 "$tmp/icon.png"
 (cd "$desktop" && pnpm -s tauri icon "$tmp/icon.png" -o "$tmp/out" > /dev/null 2>&1)
 cp "$tmp"/out/*.png "$tmp/out/icon.icns" "$icons/"
 
-# The smallest sizes from the simplified drawing.
-for size in 16 24 30 32; do render icon-small.svg "$size" "$tmp/small-$size.png"; done
-for size in 48 64 256; do render icon.svg "$size" "$tmp/full-$size.png"; done
+# The smallest sizes have a larger character. Downsample the fur with a smooth filter.
+render icon-small.svg 1024 "$tmp/small.png"
+for size in 16 24 30 32; do magick "$tmp/small.png" -resize "$size" -strip "$tmp/small-$size.png"; done
+for size in 48 64 256; do magick "$tmp/icon.png" -resize "$size" -strip "$tmp/full-$size.png"; done
 cp "$tmp/small-32.png" "$icons/32x32.png"
 cp "$tmp/small-30.png" "$icons/Square30x30Logo.png"
 
@@ -93,4 +94,10 @@ const body = Buffer.concat(entries);
 fs.writeFileSync(file, Buffer.concat([entry("icns", body).subarray(0, 8), body]));
 EOF
 
-echo "Icons written to $icons"
+# The web app uses a still for small marks and two independently moving layers.
+render mascot.svg 512 "$tmp/mascot.png"
+magick "$tmp/mascot.png" -resize 128 -strip "$desktop/public/favicon.png"
+magick "$here/body.png" -resize 384 -quality 94 -strip "$desktop/src/assets/mascot-body.webp"
+magick "$here/sprout.png" -resize 192 -quality 94 -strip "$desktop/src/assets/mascot-sprout.webp"
+
+echo "Icons and avatar layers written to $desktop"

@@ -74,5 +74,6 @@ version and build under Settings › General › On this iPhone.
 - `Mimi/Design/`: the desktop's colour tokens, `LocalityBadge`, `AssistantAvatar` (the
   same mochi as the desktop and the app icon), Markdown for replies.
 - `Mimi/Features/<area>/`: screens.
-- `Icon/`: the app icon (`icon.svg`, `regenerate.sh`), the desktop icon's character on a
-  full-bleed tile.
+- `Icon/regenerate.sh` uses the desktop artwork to render the full-bleed app icon
+  and both layers of the animated character into `Assets.xcassets`. The built assets
+  are checked in. Regeneration needs librsvg and ImageMagick 7.

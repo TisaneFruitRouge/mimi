@@ -11,7 +11,7 @@ export function LogoMark({ className }: { className?: string }) {
         className,
       )}
     >
-      <AssistantGlyph className="size-[80%]" />
+      <AssistantGlyph className="size-[90%]" />
     </div>
   );
 }

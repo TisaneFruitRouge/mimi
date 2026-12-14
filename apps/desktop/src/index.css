@@ -461,59 +461,68 @@ body:has(.wallpaper) .empty-chat .surface {
   }
 }
 
-/* --- Assistant avatar (components/assistant-avatar.tsx) -------------------------------
- * The always-on motion is CSS, so no script runs per frame: a slow breath (a gentle
- * squash and stretch from the bottom) with the ground shadow in step, and the sprout
- * swaying on a longer rhythm so the two never line up mechanically. */
+/* The character breathes from the ground, with the sprout on a separate rhythm.
+ * Keep the short greeting on its own layers so changing moods cancels it cleanly. */
 .assistant-avatar .aa-breath {
-  transform-box: view-box;
-  transform-origin: 50px 88px;
-  animation: aa-breath var(--aa-breath, 4.2s) cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  transform-origin: 50px 92px;
+  animation: aa-breath var(--aa-breath) ease-in-out infinite;
+}
+.assistant-avatar .aa-shadow,
+.assistant-avatar .aa-contact {
+  transform-origin: 50px 92px;
 }
 .assistant-avatar .aa-shadow {
-  transform-box: view-box;
-  transform-origin: 50px 91px;
-  animation: aa-shadow var(--aa-breath, 4.2s) cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: aa-shadow var(--aa-breath) ease-in-out infinite;
+}
+.assistant-avatar .aa-leaf,
+.assistant-avatar .aa-tip {
+  transform-origin: 51px 24px;
 }
 .assistant-avatar .aa-leaf {
-  transform-box: view-box;
-  transform-origin: 50px 19.5px;
-  animation: aa-leaf 6.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  animation: aa-leaf 6.8s ease-in-out infinite;
+}
+.aa-happy .aa-hop {
+  animation: aa-hop 900ms ease-in-out 180ms;
+}
+.aa-happy .aa-contact {
+  animation: aa-contact 900ms ease-in-out 180ms;
+}
+.aa-happy .aa-tip {
+  animation: aa-tip 1050ms ease-in-out 180ms;
 }
 .assistant-avatar.aa-paused * {
   animation-play-state: paused;
 }
 @keyframes aa-breath {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  45% {
-    transform: scale(0.988, 1.03);
-  }
+  45% { transform: scale(0.992, 1.026); }
 }
 @keyframes aa-shadow {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(0.95);
-  }
+  45% { transform: scaleX(0.96); }
 }
 @keyframes aa-leaf {
-  0%,
-  100% {
-    transform: rotate(-3deg);
-  }
-  50% {
-    transform: rotate(4deg);
-  }
+  25% { transform: rotate(5deg); }
+  75% { transform: rotate(-5deg); }
+}
+@keyframes aa-hop {
+  12% { transform: translateY(1px); }
+  33% { transform: translateY(-7px); }
+  54% { transform: translateY(0); }
+  68% { transform: translateY(-2.5px); }
+  82% { transform: translateY(0); }
+}
+@keyframes aa-contact {
+  33% { transform: scaleX(0.78); opacity: 0.48; }
+  54% { transform: scaleX(1); opacity: 1; }
+  68% { transform: scaleX(0.92); opacity: 0.8; }
+  82% { transform: scaleX(1); opacity: 1; }
+}
+@keyframes aa-tip {
+  16% { transform: rotate(-10deg); }
+  37% { transform: rotate(12deg); }
+  54% { transform: rotate(-7deg); }
+  73% { transform: rotate(4deg); }
+  88% { transform: rotate(-2deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .assistant-avatar .aa-breath,
-  .assistant-avatar .aa-shadow,
-  .assistant-avatar .aa-leaf {
-    animation: none;
-  }
+  .assistant-avatar * { animation: none !important; }
 }

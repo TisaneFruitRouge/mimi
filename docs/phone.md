@@ -56,7 +56,8 @@ the same `/v1` API.
 - `apps/ios/` (SwiftUI, iOS 26; `apps/ios/README.md`). A client like the desktop app: it
   uses the same `/v1` API over iroh (`DaemonLink`) and renders; features live in the
   daemon. Same look (`Mimi/Design/`: the desktop's tokens, lime used sparingly, the
-  mochi), same copy rules, same visible cloud use (`LocalityBadge`; on the phone a
+  animated mochi with the [shared artwork](design-system.md#the-assistants-character)),
+  same copy rules, same visible cloud use (`LocalityBadge`; on the phone a
   local model is "On your computer").
 - Swift models in `Mimi/Models/` mirror `crates/protocol` by hand: when a protocol type
   the app reads changes, change its mirror (explicit `CodingKeys`, decode only what's
