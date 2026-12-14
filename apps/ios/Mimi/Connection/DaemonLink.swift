@@ -6,7 +6,7 @@ import IrohLib
 ///
 /// The phone has its own key (kept in the Keychain); the computer only lets in keys it
 /// paired. The connection is opened lazily and opened again after it drops.
-actor DaemonLink {
+actor DaemonLink: ComputerLink {
     static let alpn = Data("mimi/1".utf8)
     private static let keyAccount = "endpoint-key"
     /// Bodies are JSON, or at most an attachment.
@@ -52,7 +52,7 @@ actor DaemonLink {
         var body: Data
     }
 
-    func send(_ method: String, _ path: String, body: Data? = nil, headers: [String: String] = [:]) async throws -> Response {
+    func send(_ method: String, _ path: String, body: Data?, headers: [String: String]) async throws -> Response {
         do {
             return try await attempt(method, path, body: body, headers: headers)
         } catch let error as MimiError {
@@ -86,7 +86,7 @@ actor DaemonLink {
 
     /// A streamed response, line by line (the event feed). Blank lines are heartbeats and
     /// are passed on as empty strings, so the caller can tell the feed is alive.
-    func lines(_ path: String, headers: [String: String] = [:]) async throws -> AsyncThrowingStream<String, Error> {
+    func lines(_ path: String, headers: [String: String]) async throws -> AsyncThrowingStream<String, Error> {
         let conn = try await open()
         let bi = try await conn.openBi()
         let send = bi.send()

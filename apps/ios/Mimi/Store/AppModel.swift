@@ -27,6 +27,8 @@ final class AppModel {
     private(set) var phase: Phase
     private(set) var paired: PairedComputer?
     private(set) var api: MimiAPI?
+    /// Looking around with sample data instead of a computer ("Try the demo").
+    private(set) var isDemo = false
 
     private(set) var settings = Settings()
     /// Every setting as the computer has it, for pages that read fields `Settings` doesn't.
@@ -100,9 +102,21 @@ final class AppModel {
         await refresh()
     }
 
+    /// Opens the app on sample data kept on this phone (`DemoLink`), for someone who has
+    /// no computer with Mimi yet. Nothing is saved: the next launch starts at the welcome.
+    func startDemo() async {
+        let name = Self.defaultPhoneName
+        isDemo = true
+        paired = PairedComputer(endpointId: DemoLink.endpointId, relay: nil, token: "", deviceId: DemoLink.deviceId, deviceName: name)
+        api = MimiAPI(link: DemoLink(deviceName: name))
+        phase = .connecting
+        await refresh()
+    }
+
     /// Forgets the computer on this phone, and tells the computer if it can be reached.
+    /// In the demo, just leaves it.
     func unpair(tellComputer: Bool = true) async {
-        if tellComputer, let api, let paired {
+        if tellComputer, !isDemo, let api, let paired {
             try? await api.removeThisPhone(paired.deviceId)
         }
         forget(reason: nil)
@@ -111,11 +125,17 @@ final class AppModel {
     private func forget(reason: String?) {
         feed?.cancel()
         retry?.cancel()
-        PairedComputer.forget()
-        // A removed phone starts over with a new identity.
-        DaemonLink.forgetPhoneKey()
+        if !isDemo {
+            PairedComputer.forget()
+            // A removed phone starts over with a new identity.
+            DaemonLink.forgetPhoneKey()
+        }
+        isDemo = false
         paired = nil
         api = nil
+        settings = Settings()
+        settingsJSON = .null
+        providers = []
         conversations = []
         details = [:]
         remote = nil

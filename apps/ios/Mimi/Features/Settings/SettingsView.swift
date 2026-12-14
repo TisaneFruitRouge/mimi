@@ -12,6 +12,19 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                if model.isDemo {
+                    Section {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("You're in the demo").font(.headline)
+                            Text("Everything here is sample data on this phone. Pair with your computer to use \(model.assistantName) with your own calendar, email and people.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 4)
+                        Button("Leave the demo") { Task { await model.unpair() } }
+                    }
+                }
+
                 Section {
                     NavigationLink {
                         PersonalitySettingsView()

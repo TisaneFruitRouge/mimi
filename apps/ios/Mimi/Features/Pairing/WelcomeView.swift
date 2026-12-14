@@ -40,6 +40,10 @@ struct WelcomeView: View {
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(.background, in: .rect(cornerRadius: 18))
+                Text("No computer with Mimi yet? Try the demo to look around with sample data. It stays on this phone.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
@@ -53,9 +57,12 @@ struct WelcomeView: View {
                     Label("Scan the code", systemImage: "qrcode.viewfinder")
                 }
                 .buttonStyle(.lime)
-                Button("Paste a pairing link instead") { pasting = true }
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 18) {
+                    Button("Paste a pairing link") { pasting = true }
+                    Button("Try the demo") { Task { await model.startDemo() } }
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 12)
