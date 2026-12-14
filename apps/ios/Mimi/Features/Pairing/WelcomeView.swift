@@ -20,7 +20,7 @@ struct WelcomeView: View {
                     Text("Your assistant, on your phone")
                         .font(.largeTitle.weight(.bold))
                         .multilineTextAlignment(.center)
-                    Text("Mimi lives on your computer. Pair this phone with it to talk to it from anywhere. Your conversations stay on your computer.")
+                    Text("Mimi runs on your Mac or Linux computer. Keep it awake and connected to use your chats, calendar and mail on this phone.")
                         .font(.body)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

@@ -54,8 +54,10 @@ distribution certificate and an App Store provisioning profile for the bundle id
    certificate and its key into a keychain of its own, unlock that one, and pass
    `OTHER_CODE_SIGN_FLAGS=--keychain <path>`.
 
-Apple's reviewer has no computer running Mimi: the review notes point them at "Try the
-demo" on the welcome screen.
+Keep the [listing](AppStore.md) and the [website](../../site/index.html) in sync with
+the desktop installer. The review notes point to “Try the demo” on the welcome screen
+so reviewers can try Mimi without a paired computer. Check the installed iPhone
+version and build under Settings › General › On this iPhone.
 
 ## Layout
 

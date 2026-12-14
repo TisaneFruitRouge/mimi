@@ -332,7 +332,7 @@ actor DemoLink: ComputerLink {
         if has("remind", "reminder", "routine") {
             return "On your own computer I'd set that up and it would show in Calendar › Reminders. In this demo the reminders are samples, so I can't add one."
         }
-        return "This is a demo, so I'm answering from a script, not a real model.\n\nOnce this phone is paired with Mimi on your computer, your questions go to the model you chose there, and I can use your calendar, email, people and reminders. Everything stays on your computer.\n\nTry asking about **my day** or **my email** to see what that looks like."
+        return "This demo uses scripted replies and sample data on your phone.\n\nOnce you pair your phone, Mimi uses the model you chose on your computer. If you choose a cloud model, that service receives your messages and the details needed to answer them.\n\nTry asking about **my day** or **my email**."
     }
 
     /// The user's answer to an approval card. Nothing is really done.

@@ -73,9 +73,16 @@ struct GeneralSettingsView: View {
                 }
                 .disabled(checking)
             } header: {
-                Text("Updates")
+                Text("Computer updates")
             } footer: {
-                Text("Updates are installed on your computer. Mimi on this phone updates through the App Store or Xcode.")
+                Text("Install these updates on your computer.")
+            }
+
+            if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+               let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
+                Section("On this iPhone") {
+                    LabeledContent("Mimi version", value: "\(version) (\(build))")
+                }
             }
 
             Section {

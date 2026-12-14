@@ -23,8 +23,8 @@ struct PrivacySettingsView: View {
                              title: "No account, no tracking",
                              detail: "Mimi has no server of its own. Nothing is sent to the people who make it.")
                 ExplainedRow(systemImage: "iphone", tint: .privateSoft, foreground: .privateTone,
-                             title: "This phone keeps only its key",
-                             detail: "What it needs to reach your computer is in this phone's Keychain. Your conversations and memory stay on your computer.")
+                             title: "Pairing with your computer",
+                             detail: "This phone stores its key and sign-in details in Keychain. You can remove it in Settings › Phone on your computer.")
                 NavigationLink {
                     MemorySettingsView()
                 } label: {
@@ -77,6 +77,12 @@ struct PrivacySettingsView: View {
                     ExplainedRow(systemImage: "paperplane.fill", tint: .networkSoft, foreground: .networkTone,
                                  title: "Bot messages aren't end-to-end encrypted",
                                  detail: "Telegram can read what you and your bot send each other. Keep private things in this app.")
+                }
+            }
+
+            if let policy = URL(string: "https://mimi-opal.vercel.app/privacy#iphone") {
+                Section {
+                    Link("Privacy policy", destination: policy)
                 }
             }
         }

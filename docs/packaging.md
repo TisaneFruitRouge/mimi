@@ -87,6 +87,12 @@ Pushing a version tag (`v0.2.0`, matching `tauri.conf.json`'s version) runs
 22.04, arm64 and x64 .dmg on macOS) and attaches them to a draft GitHub Release. Publish
 it by hand.
 
+The static website in `site/` links to the latest published installers. The release
+workflow uploads a second copy of each file with a stable name for these links.
+When publishing, check the feature availability notes in `site/index.html` and the
+[iPhone listing](../apps/ios/AppStore.md) against the desktop release. Phone pairing
+requires a build with Settings › Phone.
+
 ## The install script
 
 `scripts/install.sh` is the one-command installer:
