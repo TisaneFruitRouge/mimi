@@ -93,6 +93,13 @@ When publishing, check the feature availability notes in `site/index.html` and t
 [iPhone listing](../apps/ios/AppStore.md) against the desktop release. Phone pairing
 requires a build with Settings › Phone.
 
+The landing page keeps its fonts, illustrations and iPhone demo screenshots in
+`site/assets/`. The examples use sample data in the page and never call a model or
+daemon. When changing the site, check both scenes, mobile navigation, example
+actions and the installer links. The policy and terms pages share `styles.css`.
+Deploy only `site/` to Vercel. Its clean URLs serve the privacy policy at
+`/privacy` and the phone disclosure at `/privacy#iphone`.
+
 ## The install script
 
 `scripts/install.sh` is the one-command installer:

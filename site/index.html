@@ -9,7 +9,7 @@
       name="description"
       content="Mimi is a free, open-source AI assistant that runs on your own Mac or Linux computer. Chat, memory, calendar, email and reminders, with no account and no Mimi server."
     />
-    <meta name="theme-color" content="#f5f5f7" />
+    <meta name="theme-color" content="#b2dcfa" />
     <meta name="color-scheme" content="light" />
     <link rel="canonical" href="https://mimi-opal.vercel.app/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -23,385 +23,218 @@
       content="Plan your day, catch up on email and set reminders with a free, open-source AI assistant that runs on your own computer."
     />
     <meta property="og:url" content="https://mimi-opal.vercel.app/" />
-    <meta property="og:image" content="https://mimi-opal.vercel.app/og.png" />
+    <meta property="og:image" content="https://mimi-opal.vercel.app/meadow.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Mimi, a small lime character with a sprout on its head" />
+    <meta property="og:image:alt" content="Mimi, your private AI assistant, in a sunlit meadow" />
     <meta name="twitter:card" content="summary_large_image" />
 
     <link rel="preload" href="/assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/assets/fonts/fraunces-latin-standard-italic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/landing.css" />
   </head>
-  <body>
+  <body class="landing">
     <a class="skip" href="#main">Skip to content</a>
 
-    <header class="bar">
-      <div class="wrap">
-        <a class="brand" href="/" aria-label="Mimi, home">
-          <img src="/assets/icon.svg" alt="" width="30" height="30" />
-          Mimi
-        </a>
-        <nav aria-label="Main">
-          <a class="optional" href="#features">Features</a>
-          <a href="#iphone">iPhone</a>
-          <a class="optional" href="#privacy">Privacy</a>
-          <a href="#install">Install</a>
-          <a href="https://github.com/TisaneFruitRouge/mimi">GitHub</a>
-        </nav>
+    <header class="hero">
+      <div class="sky" aria-hidden="true">
+        <img src="/assets/meadow.webp" width="1813" height="868" fetchpriority="high" alt="" />
+        <img class="moonlight" src="/assets/moonlight.webp" width="1813" height="868" fetchpriority="low" alt="" />
+        <div class="fireflies"><i></i><i></i><i></i><i></i><i></i></div>
       </div>
+      <div class="masthead wrap">
+        <a class="brand" href="/" aria-label="Mimi, home"><img src="/assets/sprout.svg" alt="" width="42" height="42" />Mimi</a>
+        <nav class="links" aria-label="Main">
+          <a href="#features">How it works</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#iphone">iPhone</a>
+          <a href="#install">Download</a>
+        </nav>
+        <a class="github" href="https://github.com/TisaneFruitRouge/mimi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg> GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+        <details class="mobile-menu">
+          <summary aria-label="Navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h18M3 16h18"/></svg></summary>
+          <nav aria-label="Mobile">
+            <a href="#features">How it works</a>
+            <a href="#privacy">Privacy</a>
+            <a href="#iphone">iPhone</a>
+            <a href="#install">Download</a>
+          </nav>
+        </details>
+      </div>
+      <div class="intro wrap">
+        <h1>Your day,<br><em>a little lighter.</em></h1>
+        <p class="lede">Mimi is a private AI assistant for your email, calendar and reminders. It runs on your own computer.</p>
+        <div class="actions">
+          <a class="button" id="download" href="#install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></svg><span>Download Mimi</span></a>
+          <a class="tour" href="#features">See how it works <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></a>
+        </div>
+        <p id="download-note" class="download-note">Free and open source for macOS and Linux.</p>
+      </div>
+      <button class="lighting" type="button" aria-label="Night mode" aria-pressed="false" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1a9 9 0 1 0 9.9 9.9Z"/></svg>
+      </button>
     </header>
 
     <main id="main">
-      <div class="hero wrap">
-        <div class="intro">
-          <p class="eyebrow">Free and open source · macOS and Linux</p>
-          <h1>Your private AI assistant.</h1>
-          <p class="lede">
-            Mimi runs on your own computer. Ask when you’re free, draft a reply or set a reminder.
-            You decide what Mimi can send or change.
-          </p>
-          <div class="actions">
-            <a class="button lime" id="download" href="#install">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></svg>
-              <span>Choose an installer</span>
-            </a>
-            <a class="button secondary" href="https://github.com/TisaneFruitRouge/mimi">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
-              View on GitHub
-            </a>
+      <section class="examples wrap" id="features" aria-labelledby="features-title">
+        <h2 id="features-title">A morning <em>with Mimi.</em></h2>
+        <p class="subhead">Choose a task to try it with sample data.</p>
+        <div class="demo">
+          <div class="topics" role="radiogroup" aria-label="Example conversations">
+            <label>
+              <input type="radio" name="topic" value="calendar" checked />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-14 5h3"/></svg><span>Calendar</span>
+            </label>
+            <label>
+              <input type="radio" name="topic" value="mail" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m3 7 8 5a2 2 0 0 0 2 0l8-5"/></svg><span>Mail</span>
+            </label>
+            <label>
+              <input type="radio" name="topic" value="reminders" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9m4 13q2 2 4 0"/></svg><span>Reminders</span>
+            </label>
+            <label>
+              <input type="radio" name="topic" value="memory" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg><span>Memory</span>
+            </label>
           </div>
-          <p class="download-note" id="download-note" hidden></p>
-          <p class="local-note">No account needed. <a href="#privacy">How your data stays private</a></p>
-        </div>
-
-        <div class="examples">
-          <svg class="character" viewBox="0 0 100 100" role="img" aria-label="Mimi, a small lime character with a sprout on its head">
-            <defs>
-              <linearGradient id="c-body" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#e0f98f" />
-                <stop offset="1" stop-color="#b4e140" />
-              </linearGradient>
-              <radialGradient id="c-blush">
-                <stop offset=".35" stop-color="#ff8aa5" stop-opacity=".8" />
-                <stop offset="1" stop-color="#ff8aa5" stop-opacity="0" />
-              </radialGradient>
-            </defs>
-            <g class="shadow"><ellipse cx="50" cy="91" rx="28" ry="3" fill="#000" fill-opacity=".08" /></g>
-            <g class="breath">
-              <g class="leaf">
-                <path d="M50 19.5C50.4 14 49.4 10.5 47 7.5" fill="none" stroke="#6f9a1c" stroke-width="2.6" stroke-linecap="round" />
-                <path d="M47.6 9.2C43 3 35 3 32 6C35.5 11.5 42.5 12 47.6 9.2Z" fill="#9ccc2e" />
-                <path d="M48.6 10.4C51.6 3.6 59.4 2.2 62.8 4.6C60.4 10.8 53.6 12.6 48.6 10.4Z" fill="#b8e24a" />
-              </g>
-              <path d="M50 18C76 18 91 38 91 60C91 80 74 88 50 88C26 88 9 80 9 60C9 38 24 18 50 18Z" fill="url(#c-body)" />
-              <ellipse cx="33" cy="30" rx="10.5" ry="5.2" fill="#fff" opacity=".6" transform="rotate(-22 33 30)" />
-              <g opacity=".85">
-                <ellipse cx="24.5" cy="64" rx="8" ry="5" fill="url(#c-blush)" />
-                <ellipse cx="75.5" cy="64" rx="8" ry="5" fill="url(#c-blush)" />
-              </g>
-              <g transform="translate(37.5 54.75)">
-                <g class="eye">
-                  <path d="M -5 0 C -5 -9 5 -9 5 0 C 5 9 -5 9 -5 0 Z" fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.2" stroke-linejoin="round" />
-                  <circle cx="1.9" cy="-3.2" r="1.9" fill="#fff" />
-                </g>
-              </g>
-              <g transform="translate(62.5 54.75)">
-                <g class="eye">
-                  <path d="M -5 0 C -5 -9 5 -9 5 0 C 5 9 -5 9 -5 0 Z" fill="#1d1d1f" stroke="#1d1d1f" stroke-width="1.2" stroke-linejoin="round" />
-                  <circle cx="1.9" cy="-3.2" r="1.9" fill="#fff" />
-                </g>
-              </g>
-              <path d="M46.2 66Q50 69.4 53.8 66" fill="none" stroke="#1d1d1f" stroke-width="2.3" stroke-linecap="round" />
-            </g>
-          </svg>
-          <fieldset>
-            <legend>Example conversations</legend>
-            <div class="topics">
-              <label><input type="radio" name="topic" value="calendar" checked />Calendar</label>
-              <label><input type="radio" name="topic" value="mail" />Mail</label>
-              <label><input type="radio" name="topic" value="reminders" />Reminders</label>
-            </div>
-            <div class="conversation" aria-live="polite" aria-atomic="true">
-              <div data-topic="calendar">
-                <p>Can I fit in a swim before lunch?</p>
-                <p>Yes, you’re free from <strong>10 to 11:30 am</strong>. You’re meeting Jo at the café at noon.</p>
+          <div class="stage">
+            <div class="window">
+              <div class="titlebar">
+                <span class="dots" aria-hidden="true"></span>
+                <span>Mimi</span>
+                <span class="local">On this device</span>
               </div>
-              <div data-topic="mail">
-                <p>What did Jo say about lunch?</p>
-                <p>Jo booked a table for <strong>noon</strong> at the café across from the pool. She’ll meet you outside.</p>
-              </div>
-              <div data-topic="reminders">
-                <p>Remind me to pack my goggles at 9 am.</p>
-                <p>I’ll remind you <strong>at 9 am today</strong> to pack your goggles.</p>
-              </div>
-            </div>
-          </fieldset>
-        </div>
-      </div>
-
-      <section id="features" aria-labelledby="features-title">
-        <div class="wrap">
-          <div class="section-head">
-            <h2 id="features-title">What can Mimi help with?</h2>
-            <p>Start with a chat. Connect your email or calendar whenever you’re ready.</p>
-          </div>
-          <div class="grid">
-            <article class="card">
-              <div class="tile lime">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
-              </div>
-              <h3>Chat that remembers</h3>
-              <p>
-                Mimi remembers names, habits and preferences you share. You can see, change or delete anything it remembers.
-              </p>
-            </article>
-            <article class="card">
-              <div class="tile">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4" /><path d="M16 2v4" /><rect width="18" height="18" x="3" y="4" rx="2" /><path d="M3 10h18" /></svg>
-              </div>
-              <h3>Your calendar</h3>
-              <p>
-                Google Calendar, iCloud, Fastmail or Nextcloud. See your week, ask what's coming up, and have it add or
-                move events for you.
-              </p>
-            </article>
-            <article class="card">
-              <div class="tile">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>
-              </div>
-              <h3>Your email</h3>
-              <p>
-                See which messages need a reply, catch up on a long thread and edit a draft before you send it.
-                Works with Gmail, iCloud, Fastmail and more.
-              </p>
-            </article>
-            <article class="card">
-              <div class="tile">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>
-              </div>
-              <h3>Reminders and routines</h3>
-              <p>
-                "Remind me to call the dentist on Monday." Reminders can repeat or come before an event. Routines run
-                on a schedule, like a rundown of your day every morning.
-              </p>
-            </article>
-            <article class="card">
-              <div class="tile">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z" /><path d="M22 2 11 13" /></svg>
-              </div>
-              <h3>Chat on Telegram</h3>
-              <p>
-                Connect a Telegram bot to chat with Mimi away from your desk. Get reminders and approve actions with a tap.
-              </p>
-            </article>
-            <article class="card">
-              <div class="tile">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-              </div>
-              <h3>The people in your life</h3>
-              <p>
-                Your contacts and the people you email, in one list. Type @ and a name to ask about someone, and it
-                knows who you mean.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section id="iphone" aria-labelledby="iphone-title">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="eyebrow">In development</p>
-            <h2 id="iphone-title">Mimi for iPhone</h2>
-            <p>
-              Pick up a chat, check your mail or look at tomorrow’s calendar.
-              Your computer does the work, so it needs to stay awake and connected.
-            </p>
-          </div>
-          <div class="card phone">
-            <div>
-              <h3>Pair your iPhone</h3>
-              <p>
-                The iPhone app requires iOS 26 and is in private testing. If you’re testing it, tap
-                <strong>Try the demo</strong> to explore with sample data.
-              </p>
-              <p>
-                To use your own data, open <strong>Settings › Phone</strong> in the desktop preview.
-                Choose <strong>Pair a phone</strong>, then scan the code with your iPhone.
-                You can remove the phone there at any time.
-              </p>
-              <p>
-                The connection is encrypted end to end. A public service helps your devices find each other
-                and can pass along encrypted traffic. <a href="/privacy#iphone">How pairing works</a>
-              </p>
-              <a class="button secondary" href="https://github.com/TisaneFruitRouge/mimi/tree/main/apps/ios#build-and-run">iPhone setup with Xcode</a>
-            </div>
-            <div>
-              <h3>Also in the desktop preview</h3>
-              <p>
-                Talk to Mimi on Signal or Matrix, dictate a message or have a reply read aloud.
-                With a model that understands photos, you can ask about a picture, too.
-              </p>
-              <p>
-                These features and iPhone pairing are in the
-                <a href="https://github.com/TisaneFruitRouge/mimi#development">source code</a>.
-                The v0.1.0 desktop installers don’t include them.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="privacy" aria-labelledby="privacy-title">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="eyebrow">Private by design</p>
-            <h2 id="privacy-title">You choose what leaves your computer.</h2>
-            <p>
-              Mimi runs AI locally by default. You can chat and set reminders without connecting a single account.
-            </p>
-          </div>
-          <div class="grouped">
-            <div class="row">
-              <div class="tile private">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16" /></svg>
-              </div>
-              <div>
-                <h3>Runs on your computer</h3>
-                <p>Conversations, memories, email and calendars are kept on your own machine.</p>
-              </div>
-            </div>
-            <div class="row">
-              <div class="tile private">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="16" x="4" y="4" rx="2" /><rect width="6" height="6" x="9" y="9" rx="1" /><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2" /></svg>
-              </div>
-              <div>
-                <h3>Local AI models by default</h3>
-                <p>
-                  Mimi looks at your computer, suggests a model that fits, downloads it and runs it itself. No extra
-                  software to install.
-                </p>
-              </div>
-            </div>
-            <div class="row">
-              <div class="tile private">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="m4.9 4.9 14.2 14.2" /></svg>
-              </div>
-              <div>
-                <h3>No Mimi server, no account, no tracking</h3>
-                <p>
-                  Mimi sends us no usage data. When you connect a service like Google or Telegram, Mimi talks
-                  directly to that service.
-                </p>
-              </div>
-            </div>
-            <div class="row">
-              <div class="tile cloud">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" /></svg>
-              </div>
-              <div>
-                <h3>Cloud models only if you choose</h3>
-                <p>
-                  If you choose a cloud model, that service receives your messages and the details needed to
-                  answer them, such as emails or calendar events. Mimi shows when a cloud model is in use.
-                </p>
-              </div>
-            </div>
-            <div class="row">
-              <div class="tile private">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-              </div>
-              <div>
-                <h3>Encrypted on disk</h3>
-                <p>
-                  Your conversations, memories, mail and passwords are kept in an encrypted database on your computer.
-                </p>
-              </div>
-            </div>
-            <div class="row">
-              <div class="tile lime">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></svg>
-              </div>
-              <div>
-                <h3>It asks before it acts</h3>
-                <p>
-                  Before it sends an email or changes your calendar, it shows you exactly what it's about to do and
-                  waits for your OK. You decide what, if anything, it may do without asking.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="install" aria-labelledby="install-title">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="eyebrow">Get Mimi</p>
-            <h2 id="install-title">Download Mimi for your computer.</h2>
-            <p>Choose your installer, then open Mimi to pick an AI model that fits your computer.</p>
-          </div>
-          <div class="install">
-            <div class="card">
-              <div class="downloads-head">
-                <div>
-                  <h3 class="plain">Desktop installers</h3>
-                  <p>These links always point to the latest release.</p>
+              <div class="conversation" aria-live="polite" aria-atomic="true">
+                <div data-topic="calendar">
+                  <p class="question">Can I fit in a swim before lunch?</p>
+                  <p>Yes, you have <strong>an hour and a half</strong> free after your checkup. The pool is across from the café where you’re meeting Jo.</p>
+                  <div class="sample schedule">
+                    <div><time>9:30 am</time>Dental checkup</div>
+                    <div><time>10:00 am</time>Free until 11:30 am</div>
+                    <div><time>12:00 pm</time>Lunch with Jo</div>
+                  </div>
                 </div>
-                <a class="button secondary" href="https://github.com/TisaneFruitRouge/mimi/releases">All versions</a>
+                <div data-topic="mail">
+                  <p class="question">Let Jo know I’ll meet her outside the café.</p>
+                  <p>Here’s a draft for you to review.</p>
+                  <div class="sample letter">
+                    <strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m3 7 8 5a2 2 0 0 0 2 0l8-5"/></svg> To Jo Bennett</strong>
+                    <p>Hey Jo, I’ll meet you outside the café at noon. See you soon!</p>
+                    <div class="decision">
+                      <button type="button" data-reply="Draft set aside. Nothing was sent." hidden>Not now</button>
+                      <button type="button" data-reply="Approved in the demo. No email was sent." hidden>Approve</button>
+                    </div>
+                  </div>
+                </div>
+                <div data-topic="reminders">
+                  <p class="question">Remind me to grab my goggles before I leave.</p>
+                  <p>I’ll remind you at <strong>9 am</strong>, half an hour before your first appointment.</p>
+                  <div class="sample reminder">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9m4 13q2 2 4 0"/></svg><p><strong>Pack swimming goggles</strong><br>Today at 9 am</p>
+                    <button type="button" data-reply="Reminder removed from the demo." hidden>Undo</button>
+                  </div>
+                </div>
+                <div data-topic="memory">
+                  <p class="question">What do you remember about Jo?</p>
+                  <p>Jo’s your sister. You like to catch up over lunch on Fridays.</p>
+                  <div class="sample reminder">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg><p><strong>Jo loves the window table</strong><br>Saved from a previous chat</p>
+                    <button type="button" data-reply="Memory removed from the demo." hidden>Forget</button>
+                  </div>
+                </div>
               </div>
-              <ul class="packages">
-                <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi_aarch64.dmg" data-os="mac-arm"><strong>Mac with Apple silicon</strong><span>M1 and later · .dmg</span></a></li>
-                <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi_x64.dmg" data-os="mac-intel"><strong>Mac with Intel</strong><span>.dmg</span></a></li>
-                <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi_amd64.deb" data-os="linux"><strong>Debian, Ubuntu</strong><span>.deb</span></a></li>
-                <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi.x86_64.rpm" data-os="linux"><strong>Fedora, openSUSE</strong><span>.rpm</span></a></li>
-                <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi_amd64.AppImage" data-os="linux"><strong>Any Linux</strong><span>AppImage</span></a></li>
-              </ul>
-              <p class="note">
-                Linux builds are for 64-bit Intel and AMD processors. The Mac app isn't notarized by Apple yet, so the
-                first time you open it, right-click Mimi and choose Open.
-              </p>
-              <p class="note">
-                To check your Mac, open the Apple menu and choose About This Mac. “Chip” means Apple silicon.
-                “Processor” means Intel.
-              </p>
-            </div>
-            <div class="card">
-              <h3 class="plain">Install from Terminal</h3>
-              <p class="note">Paste this command into Terminal and press Return.</p>
-              <div class="command">
-                <code id="install-command">curl -fsSL https://raw.githubusercontent.com/TisaneFruitRouge/mimi/main/scripts/install.sh | sh</code>
-                <button class="button secondary small" type="button" data-copy="install-command" hidden>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
-                  <span>Copy</span>
-                </button>
-              </div>
-              <p class="note">
-                It picks the right installer for your computer from GitHub, checks it and installs it. Run it again
-                later to update. Mimi doesn't look for updates on its own unless you turn that on.
-              </p>
             </div>
           </div>
         </div>
       </section>
 
-      <section aria-labelledby="source-title">
+      <section id="privacy" class="privacy wrap" aria-labelledby="privacy-title">
+        <img loading="lazy" src="/assets/cottage.webp" width="1100" height="1100" alt="Mimi’s sprout peeking from a cottage window beside a stack of letters" />
+        <div>
+          <h2 id="privacy-title">At home on<br><em>your computer.</em></h2>
+          <p>There’s no Mimi account or central server. You can start chatting without connecting a single app.</p>
+          <details open>
+            <summary>Where does my data live?</summary>
+            <p>Mimi keeps your chats, memories and mail in an encrypted database on your computer. There’s no tracking. You can see, edit or delete what Mimi remembers.</p>
+          </details>
+          <details>
+            <summary>What leaves my computer?</summary>
+            <p>AI runs locally by default. Services you connect, like Google Calendar or Telegram, receive what they need to work. A cloud model receives your messages and relevant details only if you choose one. Mimi shows when it’s in use.</p>
+          </details>
+          <details>
+            <summary>Can Mimi act without asking?</summary>
+            <p>By default, you review emails and calendar changes before Mimi sends or saves them. You decide which permissions to grant. You can undo changes to reminders and memory.</p>
+          </details>
+          <a class="more" href="/privacy">Read the privacy policy <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        </div>
+      </section>
+
+      <section id="iphone" class="phone" aria-labelledby="iphone-title">
         <div class="wrap">
-          <div class="card source">
-            <img src="/assets/icon.svg" alt="" width="88" height="88" />
-            <div>
-              <h2 id="source-title">Free and open source</h2>
-              <p>
-                Mimi is free software under the GNU AGPL, version 3 or later. You can read every line, build it
-                yourself and change it.
-              </p>
-            </div>
-            <a class="button secondary" href="https://github.com/TisaneFruitRouge/mimi">View on GitHub</a>
+          <div class="phone-copy">
+            <p class="status">iPhone · Private testing</p>
+            <h2 id="iphone-title">Out and <em>about.</em></h2>
+            <p>Catch up on mail, check your calendar or approve a reply from your iPhone. Mimi still runs on your computer, so keep it awake and connected.</p>
+            <details>
+              <summary>How do I pair my iPhone?</summary>
+              <p>You’ll need iOS 26 and a <a href="https://github.com/TisaneFruitRouge/mimi#development">desktop build from source</a>. The v0.1.0 desktop download doesn’t include pairing yet. In Settings › Phone, choose Pair a phone and scan the code. Remove a phone there to cut off access.</p>
+              <p>A public service helps your devices find each other. When a direct connection isn’t possible, a relay forwards the end-to-end encrypted traffic. <a href="/privacy#iphone">How pairing works</a></p>
+              <p>If you’re testing the app, tap Try the demo to explore without pairing. <a href="https://github.com/TisaneFruitRouge/mimi/tree/main/apps/ios#build-and-run">Build with Xcode</a></p>
+            </details>
+            <details>
+              <summary>Can I use a messaging app?</summary>
+              <p>Connect a Telegram bot to chat, get reminders or schedule a morning briefing. Telegram can read bot messages. The desktop preview adds Signal, Matrix, voice and support for photos with compatible models.</p>
+            </details>
           </div>
+          <div class="devices">
+            <img loading="lazy" src="/assets/iphone-person.webp" alt="Sam’s contact details, memories and upcoming lunch in the iPhone demo" width="660" height="1434" />
+            <img loading="lazy" src="/assets/iphone-chat.webp" alt="A draft email waiting for approval in the iPhone demo" width="660" height="1434" />
+          </div>
+        </div>
+      </section>
+
+      <section id="install" class="install wrap" aria-labelledby="install-title">
+        <img src="/assets/sprout.svg" alt="" width="80" height="80" />
+        <h2 id="install-title">Meet <em>Mimi.</em></h2>
+        <p class="subhead">Free and open source for Mac and Linux. Choose an installer to get started.</p>
+        <div class="options">
+          <ul class="packages">
+            <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi_aarch64.dmg" data-os="mac-arm"><strong>Mac with Apple silicon</strong><span>M1 and later · .dmg</span></a></li>
+            <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi_x64.dmg" data-os="mac-intel"><strong>Mac with Intel</strong><span>.dmg</span></a></li>
+            <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi_amd64.deb" data-os="linux"><strong>Debian, Ubuntu</strong><span>.deb</span></a></li>
+            <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi.x86_64.rpm" data-os="linux"><strong>Fedora, openSUSE</strong><span>.rpm</span></a></li>
+            <li><a href="https://github.com/TisaneFruitRouge/mimi/releases/latest/download/Mimi_amd64.AppImage" data-os="linux"><strong>Any Linux</strong><span>AppImage</span></a></li>
+          </ul>
+          <details>
+            <summary>Which installer do I need?</summary>
+            <p>On a Mac, open the Apple menu and choose About This Mac. “Chip” means Apple silicon. “Processor” means Intel. The app isn’t notarized yet, so you may need to allow it in Privacy &amp; Security.</p>
+            <p>Linux builds work on 64-bit Intel and AMD computers. Pick your distribution’s package or use the AppImage.</p>
+          </details>
+          <details>
+            <summary>Can I install from Terminal?</summary>
+            <p>This command downloads the right installer from GitHub, checks it and installs Mimi. Run it again to update.</p>
+            <div class="command">
+              <code id="install-command">curl -fsSL https://raw.githubusercontent.com/TisaneFruitRouge/mimi/main/scripts/install.sh | sh</code>
+              <button class="copy" type="button" data-copy="install-command" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>
+                <span aria-live="polite">Copy</span>
+              </button>
+            </div>
+          </details>
+          <details>
+            <summary>Which calendars and email accounts work?</summary>
+            <p>Connect Google Calendar, iCloud, Fastmail or Nextcloud to check your schedule and manage events. For mail, Mimi works with Gmail, iCloud, Fastmail, Proton Mail Bridge and other accounts that support IMAP and SMTP.</p>
+          </details>
+          <details>
+            <summary>Do I need a powerful computer?</summary>
+            <p>Mimi suggests a model that fits your hardware and downloads it for you. If you prefer, connect an existing model or choose a cloud service. Cloud services may charge for use.</p>
+          </details>
+          <a class="more" href="https://github.com/TisaneFruitRouge/mimi/releases">All releases <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
         </div>
       </section>
     </main>
-
     <footer>
       <div class="wrap">
         <span>Mimi · AGPL-3.0-or-later</span>
