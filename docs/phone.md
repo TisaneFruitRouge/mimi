@@ -56,7 +56,8 @@ the same `/v1` API.
 - `apps/ios/` (SwiftUI, iOS 26; `apps/ios/README.md`). A client like the desktop app: it
   uses the same `/v1` API over iroh (`DaemonLink`) and renders; features live in the
   daemon. Same look (`Mimi/Design/`: the desktop's tokens, lime used sparingly, the
-  mochi), same copy rules, same visible cloud use (`LocalityBadge`; on the phone a
+  animated mochi with the [shared artwork](design-system.md#the-assistants-character)),
+  same copy rules, same visible cloud use (`LocalityBadge`; on the phone a
   local model is "On your computer").
 - Swift models in `Mimi/Models/` mirror `crates/protocol` by hand: when a protocol type
   the app reads changes, change its mirror (explicit `CodingKeys`, decode only what's
@@ -64,6 +65,19 @@ the same `/v1` API.
   port of `action-formatters.tsx`: keep them in step.
 - `project.yml` → `Mimi.xcodeproj` with XcodeGen; commit both. Personal signing lives in
   the ignored `Config/Local.xcconfig`.
+- **The demo** ("Try the demo" on the welcome screen) is for someone with no computer yet,
+  App Review included. `ComputerLink` is what `MimiAPI` talks to: `DaemonLink` (iroh) or
+  `DemoLink` (`Mimi/Demo/`), a pretend computer answering the same `/v1` calls from sample
+  data in memory. Nothing leaves the phone and nothing is saved. Reading, chatting (a
+  scripted reply), approving a card and tidying mail work; anything that would act for
+  real (sending an email, changing a calendar) is refused with a message saying it's a
+  demo. The fixed answers in `DemoData.json` were taken from a real daemon: when a
+  protocol type the app reads changes, `DemoTests` (every screen's calls decode) says what
+  to update. Never let the demo claim something was sent or saved elsewhere.
+- **App Store**: the store build's bundle id and team are in the ignored
+  `Config/Local.xcconfig`; `apps/ios/README.md` › Releasing has the steps.
+  `PrivacyInfo.xcprivacy` declares what the app touches (UserDefaults, nothing collected):
+  keep it true. The privacy policy (`site/privacy.html`) has a section for the app.
 - Push notifications aren't there yet (Apple's push needs a key per developer account,
   which doesn't fit "no Mimi server" for everyone). Telegram, Signal and Matrix cover
   reminders away from the app meanwhile.

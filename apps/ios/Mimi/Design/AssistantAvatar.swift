@@ -1,30 +1,29 @@
 import SwiftUI
 
-/// The assistant as a small, soft character: a lime mochi with a sprout on top. The same
-/// drawing as the desktop's `components/assistant-avatar.tsx` and the app icon (a
-/// 100×100 grid). Used sparingly: the welcome, an empty chat, "Thinking", and the offline
-/// screen. Never named or lettered.
+/// The same 100×100 drawing as the desktop's AssistantAvatar and the icon. Only the
+/// wool and the sprout are images. The face is drawn at the actual display scale.
 struct AssistantAvatar: View {
-    enum Mood { case idle, thinking, happy, sleepy }
+    enum Mood { case idle, thinking, happy, listening, sleepy }
 
     var size: CGFloat = 96
     var mood: Mood = .idle
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var blink = false
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var entered = Date.now
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let breath = reduceMotion ? 0 : sin(t * 2 * .pi / breathPeriod)
+        let paused = reduceMotion || scenePhase != .active
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: paused)) { context in
+            let time = paused ? 0 : max(0, context.date.timeIntervalSince(entered))
             Canvas { ctx, canvasSize in
-                let s = canvasSize.width / 100
-                ctx.scaleBy(x: s, y: s)
-                draw(in: &ctx, breath: breath, sway: reduceMotion ? 0 : sin(t * 1.3) * 3)
+                let scale = canvasSize.width / 100
+                ctx.scaleBy(x: scale, y: scale)
+                draw(in: &ctx, time: time)
             }
         }
         .frame(width: size, height: size)
-        .task(id: mood) { await blinkLoop() }
+        .onChange(of: mood) { entered = .now }
         .accessibilityHidden(true)
     }
 
@@ -33,140 +32,134 @@ struct AssistantAvatar: View {
         case .idle: 4.2
         case .thinking: 3.2
         case .happy: 3
+        case .listening: 3.6
         case .sleepy: 6
         }
     }
 
-    private func blinkLoop() async {
-        guard mood == .idle || mood == .thinking else { return }
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(Double.random(in: 2.4...6)))
-            withAnimation(.easeInOut(duration: 0.08)) { blink = true }
-            try? await Task.sleep(for: .milliseconds(110))
-            withAnimation(.easeInOut(duration: 0.1)) { blink = false }
-        }
+    // One smooth rise and fall, zero outside the interval.
+    private func pulse(_ time: Double, from start: Double, to end: Double) -> Double {
+        guard time > start, time < end else { return 0 }
+        return (1 - cos(2 * .pi * (time - start) / (end - start))) / 2
     }
 
-    private func draw(in ctx: inout GraphicsContext, breath: Double, sway: Double) {
-        // Shadow.
-        ctx.fill(Path(ellipseIn: CGRect(x: 22, y: 88, width: 56, height: 6)), with: .color(.black.opacity(0.08)))
+    private func draw(in ctx: inout GraphicsContext, time: Double) {
+        let breath = (1 - cos(time * 2 * .pi / breathPeriod)) / 2
+        let greeting = mood == .happy ? time - 0.18 : 0
+        let hop = 7 * pulse(greeting, from: 0.11, to: 0.49) + 2.5 * pulse(greeting, from: 0.49, to: 0.74)
 
-        // Breathing: a slight squash and stretch from the bottom.
-        let squash = 1 + breath * 0.015
-        var body = ctx
-        body.translateBy(x: 50, y: 88)
-        body.scaleBy(x: 1 / squash, y: squash)
-        let tilt: Double = mood == .thinking ? -4 : mood == .sleepy ? 2 : 0
-        body.rotate(by: .degrees(tilt))
-        body.translateBy(x: -50, y: -88)
+        var shadow = ctx
+        shadow.translateBy(x: 50, y: 92)
+        shadow.scaleBy(x: 38 * (1 - 0.04 * breath - 0.03 * hop), y: 6)
+        shadow.opacity = 1 - 0.07 * hop
+        shadow.fill(Path(ellipseIn: CGRect(x: -1, y: -1, width: 2, height: 2)), with: .radialGradient(
+            Gradient(colors: [Color(hex: 0x383007, opacity: 0.32), Color(hex: 0x383007, opacity: 0)]),
+            center: .zero, startRadius: 0, endRadius: 1))
 
-        // Sprout.
-        var sprout = body
-        sprout.translateBy(x: 50, y: 19)
-        let lean = (mood == .sleepy ? -24 : mood == .thinking ? 6 : 0) + sway
-        sprout.rotate(by: .degrees(lean))
-        sprout.translateBy(x: -50, y: -19)
-        var stem = Path()
-        stem.move(to: CGPoint(x: 50, y: 19.5))
-        stem.addCurve(to: CGPoint(x: 47, y: 7.5), control1: CGPoint(x: 50.4, y: 14), control2: CGPoint(x: 49.4, y: 10.5))
-        sprout.stroke(stem, with: .color(Color(hex: 0x6F9A1C)), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
-        var leafA = Path()
-        leafA.move(to: CGPoint(x: 47.6, y: 9.2))
-        leafA.addCurve(to: CGPoint(x: 32, y: 6), control1: CGPoint(x: 43, y: 3), control2: CGPoint(x: 35, y: 3))
-        leafA.addCurve(to: CGPoint(x: 47.6, y: 9.2), control1: CGPoint(x: 35.5, y: 11.5), control2: CGPoint(x: 42.5, y: 12))
-        sprout.fill(leafA, with: .color(Color(hex: 0x9CCC2E)))
-        var leafB = Path()
-        leafB.move(to: CGPoint(x: 48.6, y: 10.4))
-        leafB.addCurve(to: CGPoint(x: 62.8, y: 4.6), control1: CGPoint(x: 51.6, y: 3.6), control2: CGPoint(x: 59.4, y: 2.2))
-        leafB.addCurve(to: CGPoint(x: 48.6, y: 10.4), control1: CGPoint(x: 60.4, y: 10.8), control2: CGPoint(x: 53.6, y: 12.6))
-        sprout.fill(leafB, with: .color(Color(hex: 0xB8E24A)))
+        ctx.translateBy(x: 50, y: 62 - hop)
+        ctx.rotate(by: .degrees(mood == .thinking ? -4 : mood == .sleepy ? 2 : 0))
+        ctx.translateBy(x: 0, y: 30)
+        ctx.scaleBy(x: 1 - 0.008 * breath, y: 1 + 0.026 * breath)
+        ctx.translateBy(x: -50, y: -92)
 
-        // Body.
-        var shape = Path()
-        shape.move(to: CGPoint(x: 50, y: 18))
-        shape.addCurve(to: CGPoint(x: 91, y: 60), control1: CGPoint(x: 76, y: 18), control2: CGPoint(x: 91, y: 38))
-        shape.addCurve(to: CGPoint(x: 50, y: 88), control1: CGPoint(x: 91, y: 80), control2: CGPoint(x: 74, y: 88))
-        shape.addCurve(to: CGPoint(x: 9, y: 60), control1: CGPoint(x: 26, y: 88), control2: CGPoint(x: 9, y: 80))
-        shape.addCurve(to: CGPoint(x: 50, y: 18), control1: CGPoint(x: 9, y: 38), control2: CGPoint(x: 24, y: 18))
-        shape.closeSubpath()
-        body.fill(shape, with: .linearGradient(
-            Gradient(colors: [Color(hex: 0xE0F98F), Color(hex: 0xB4E140)]),
-            startPoint: CGPoint(x: 50, y: 18), endPoint: CGPoint(x: 50, y: 88)))
-
-        // Highlight.
-        var shine = body
-        shine.translateBy(x: 33, y: 30)
-        shine.rotate(by: .degrees(-22))
-        shine.fill(Path(ellipseIn: CGRect(x: -10.5, y: -5.2, width: 21, height: 10.4)), with: .color(.white.opacity(0.6)))
-
-        // Blush.
-        for x in [24.5, 75.5] {
-            let rect = CGRect(x: x - 8, y: 59, width: 16, height: 10)
-            body.fill(Path(ellipseIn: rect), with: .radialGradient(
-                Gradient(stops: [
-                    .init(color: Color(hex: 0xFF8AA5, opacity: 0.7), location: 0.35),
-                    .init(color: Color(hex: 0xFF8AA5, opacity: 0), location: 1),
-                ]),
-                center: CGPoint(x: x, y: 64), startRadius: 0, endRadius: 8))
+        // Hinge at the base of the stem. The leaves settle just after the second hop.
+        var sprout = ctx
+        let lean: Double = switch mood {
+        case .thinking: 12
+        case .listening: -10
+        case .sleepy: -19
+        default: 0
         }
+        let sway = 5 * sin(time * 2 * .pi / 6.8)
+        let follow = greeting > 0 ? -19 * sin(17 * greeting) * exp(-2.6 * greeting) : 0
+        sprout.translateBy(x: 51, y: 24)
+        sprout.rotate(by: .degrees(lean + sway + follow))
+        sprout.draw(Image("MascotSprout"), in: CGRect(x: -24, y: -22, width: 44, height: 24))
+        ctx.draw(Image("MascotBody"), in: CGRect(x: 6, y: 21, width: 88, height: 74))
 
-        // Face, looking where the mood looks.
-        var face = body
+        var face = ctx
         switch mood {
-        case .thinking: face.translateBy(x: 2.2, y: -3)
+        case .thinking: face.translateBy(x: 2.2 * tanh(5 * cos(time * 1.55)), y: -3)
         case .sleepy: face.translateBy(x: 0, y: 1.6)
         case .happy: face.translateBy(x: 0, y: -1)
-        case .idle: break
+        case .listening: face.translateBy(x: 0, y: 1.2)
+        case .idle:
+            let cycle = time.truncatingRemainder(dividingBy: 17)
+            let glance = pulse(cycle, from: 4, to: 6) - pulse(cycle, from: 12, to: 14)
+            face.translateBy(x: 2.2 * glance, y: 0)
         }
-        let ink = Color.ink
-        for x in [37.5, 62.5] {
+
+        // Stagger the blinks and occasionally blink twice. No timer to run off screen.
+        let cycle = time.truncatingRemainder(dividingBy: 12)
+        let blink = pulse(cycle, from: 2.5, to: 2.72) + pulse(cycle, from: 6.8, to: 7.02)
+            + pulse(cycle, from: 7.08, to: 7.3) + pulse(cycle, from: 10, to: 10.22)
+        for side in [-1.0, 1.0] {
+            var cheek = face
+            cheek.translateBy(x: 50 + 23 * side, y: 63.5)
+            cheek.scaleBy(x: 8.5, y: 6.8)
+            cheek.opacity = mood == .sleepy ? 0.55 : mood == .thinking ? 0.78 : 0.96
+            cheek.fill(Path(ellipseIn: CGRect(x: -1, y: -1, width: 2, height: 2)), with: .radialGradient(
+                Gradient(stops: [
+                    .init(color: Color(hex: 0xFF7990), location: 0.25),
+                    .init(color: Color(hex: 0xFF858D, opacity: 0.75), location: 0.6),
+                    .init(color: Color(hex: 0xFF9991, opacity: 0), location: 1),
+                ]), center: .zero, startRadius: 0, endRadius: 1))
+
             var eye = face
-            eye.translateBy(x: x, y: 54.75)
-            switch mood {
-            case .happy:
-                var arch = Path()
-                arch.move(to: CGPoint(x: -5.6, y: 2.4))
-                arch.addCurve(to: CGPoint(x: 5.6, y: 2.4), control1: CGPoint(x: -5.6, y: -8), control2: CGPoint(x: 5.6, y: -8))
-                arch.addCurve(to: CGPoint(x: -5.6, y: 2.4), control1: CGPoint(x: 3.4, y: -3.4), control2: CGPoint(x: -3.4, y: -3.4))
-                eye.fill(arch, with: .color(ink))
-            case .sleepy:
-                var lid = Path()
-                lid.move(to: CGPoint(x: -5.6, y: 1.4))
-                lid.addCurve(to: CGPoint(x: 5.6, y: 1.4), control1: CGPoint(x: -3, y: 3.4), control2: CGPoint(x: 3, y: 3.4))
-                lid.addCurve(to: CGPoint(x: -5.6, y: 1.4), control1: CGPoint(x: 5.6, y: 8.8), control2: CGPoint(x: -5.6, y: 8.8))
-                eye.fill(lid, with: .color(ink))
-            case .idle, .thinking:
-                eye.scaleBy(x: 1, y: blink ? 0.12 : 1)
-                eye.fill(Path(ellipseIn: CGRect(x: -5, y: -6.75, width: 10, height: 13.5)), with: .color(ink))
-                if !blink {
-                    eye.fill(Path(ellipseIn: CGRect(x: 0, y: -5.1, width: 3.8, height: 3.8)), with: .color(.white))
-                }
-            }
+            eye.translateBy(x: 50 + 12 * side, y: 55)
+            drawEye(in: &eye, blink: blink)
+        }
+        drawMouth(in: &face)
+    }
+
+    private func drawEye(in eye: inout GraphicsContext, blink: Double) {
+        let scale = (size < 40 ? 1.22 : 1.0) * (mood == .listening ? 1.16 : 1.0)
+        eye.scaleBy(x: scale, y: scale)
+        let ink = Color(hex: 0x171207)
+        if mood == .sleepy {
+            var lid = Path()
+            lid.move(to: CGPoint(x: -5.6, y: 1.4))
+            lid.addCurve(to: CGPoint(x: 5.6, y: 1.4), control1: CGPoint(x: -3, y: 3.4), control2: CGPoint(x: 3, y: 3.4))
+            lid.addCurve(to: CGPoint(x: -5.6, y: 1.4), control1: CGPoint(x: 5.6, y: 8.8), control2: CGPoint(x: -5.6, y: 8.8))
+            eye.fill(lid, with: .color(ink))
+            return
+        }
+        eye.scaleBy(x: 1, y: 1 - 0.9 * blink)
+        var rim = eye
+        rim.translateBy(x: 0, y: 0.45)
+        rim.scaleBy(x: 8, y: 10)
+        rim.fill(Path(ellipseIn: CGRect(x: -1, y: -1, width: 2, height: 2)), with: .radialGradient(
+            Gradient(colors: [Color(hex: 0x383007, opacity: 0.32), Color(hex: 0x383007, opacity: 0)]),
+            center: .zero, startRadius: 0, endRadius: 1))
+        let shape = Path(ellipseIn: CGRect(x: -5, y: -6.75, width: 10, height: 13.5))
+        eye.fill(shape, with: .radialGradient(
+            Gradient(colors: [Color(hex: 0x444048), Color(hex: 0x201E20), Color(hex: 0x100D09)]),
+            center: CGPoint(x: -1.7, y: -2), startRadius: 0, endRadius: 8))
+        eye.stroke(shape, with: .color(ink), lineWidth: 0.7)
+        eye.fill(Path(ellipseIn: CGRect(x: -0.15, y: -4.95, width: 3.9, height: 3.9)), with: .color(.white.opacity(0.94)))
+    }
+
+    private func drawMouth(in face: inout GraphicsContext) {
+        let (width, y, curve, rise): (CGFloat, CGFloat, CGFloat, CGFloat) = switch mood {
+        case .happy: (5.3, 64.7, 72, 0)
+        case .thinking: (2.5, 67.3, 67.1, 1.1)
+        case .sleepy: (2.4, 66.8, 68.4, 0)
+        case .listening: (3, 66.2, 68.8, 0)
+        case .idle: (4.4, 65.4, 69.8, 0)
         }
         var mouth = Path()
-        switch mood {
-        case .happy:
-            mouth.move(to: CGPoint(x: 45, y: 65.4))
-            mouth.addQuadCurve(to: CGPoint(x: 55, y: 65.4), control: CGPoint(x: 50, y: 71.6))
-        case .thinking:
-            mouth.move(to: CGPoint(x: 47.6, y: 67.3))
-            mouth.addQuadCurve(to: CGPoint(x: 52.6, y: 66.2), control: CGPoint(x: 50, y: 67.1))
-        case .sleepy:
-            mouth.move(to: CGPoint(x: 47.6, y: 66.8))
-            mouth.addQuadCurve(to: CGPoint(x: 52.4, y: 66.8), control: CGPoint(x: 50, y: 68.4))
-        case .idle:
-            mouth.move(to: CGPoint(x: 46.2, y: 66))
-            mouth.addQuadCurve(to: CGPoint(x: 53.8, y: 66), control: CGPoint(x: 50, y: 69.4))
-        }
-        face.stroke(mouth, with: .color(ink), style: StrokeStyle(lineWidth: 2.3, lineCap: .round))
+        mouth.move(to: CGPoint(x: 50 - width, y: y))
+        mouth.addQuadCurve(to: CGPoint(x: 50 + width, y: y - rise), control: CGPoint(x: 50, y: curve))
+        face.stroke(mouth, with: .color(Color(hex: 0x171207)), style: StrokeStyle(lineWidth: size < 40 ? 3.2 : 2.1, lineCap: .round))
     }
 }
 
 #Preview {
     HStack {
-        AssistantAvatar(mood: .idle)
-        AssistantAvatar(mood: .thinking)
-        AssistantAvatar(mood: .happy)
-        AssistantAvatar(mood: .sleepy)
+        AssistantAvatar(size: 64)
+        AssistantAvatar(size: 28, mood: .thinking)
+        AssistantAvatar(size: 64, mood: .listening)
+        AssistantAvatar(size: 64, mood: .happy)
+        AssistantAvatar(size: 64, mood: .sleepy)
     }
 }

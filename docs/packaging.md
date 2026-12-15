@@ -87,6 +87,19 @@ Pushing a version tag (`v0.2.0`, matching `tauri.conf.json`'s version) runs
 22.04, arm64 and x64 .dmg on macOS) and attaches them to a draft GitHub Release. Publish
 it by hand.
 
+The static website in `site/` links to the latest published installers. The release
+workflow uploads a second copy of each file with a stable name for these links.
+When publishing, check the feature availability notes in `site/index.html` and the
+[iPhone listing](../apps/ios/AppStore.md) against the desktop release. Phone pairing
+requires a build with Settings › Phone.
+
+The landing page keeps its fonts, illustrations and iPhone demo screenshots in
+`site/assets/`. The examples use sample data in the page and never call a model or
+daemon. When changing the site, check both scenes, mobile navigation, example
+actions and the installer links. The policy and terms pages share `styles.css`.
+Deploy only `site/` to Vercel. Its clean URLs serve the privacy policy at
+`/privacy` and the phone disclosure at `/privacy#iphone`.
+
 ## The install script
 
 `scripts/install.sh` is the one-command installer:

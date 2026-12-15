@@ -59,7 +59,7 @@ struct PersonalitySettingsView: View {
         Form {
             Section {
                 VStack(spacing: 8) {
-                    AssistantAvatar(size: 76, mood: focus == nil ? .idle : .happy)
+                    AssistantAvatar(size: 76, mood: focus == nil ? .idle : .listening)
                     Text("Who \(model.assistantName) is, how it talks to you, and what it should always keep in mind.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)

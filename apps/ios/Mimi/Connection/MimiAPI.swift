@@ -26,7 +26,7 @@ nonisolated enum MimiError: LocalizedError, Equatable {
 
 /// Typed calls to the computer's `/v1` API, over the phone's link.
 nonisolated struct MimiAPI: Sendable {
-    let link: DaemonLink
+    let link: any ComputerLink
 
     // MARK: Plumbing
 

@@ -1,0 +1,495 @@
+{
+ "settings": {
+  "assistant_name": "Mimi",
+  "personality": "",
+  "custom_instructions": "",
+  "default_model": {
+   "provider_id": "01a1f0ce-3f30-773e-a874-c150efb55533",
+   "model": "qwen3:8b"
+  },
+  "photo_model": null,
+  "memory_learning": true,
+  "pending_model": null,
+  "onboarding_done": true,
+  "onboarding_step": 0,
+  "desktop_notifications": true,
+  "memory_semantic": false,
+  "mail_sorting": true,
+  "mail_sorter": "model",
+  "permissions": {},
+  "update_check": false,
+  "voice": {
+   "send_when_done": false,
+   "recognizer": null,
+   "style": null,
+   "voices": {},
+   "speed": 100,
+   "reply_with_voice": false
+  },
+  "mail_notifications": {
+   "notify": "important",
+   "show_details": true
+  },
+  "undo_send_secs": 10
+ },
+ "providers": [
+  {
+   "id": "01a1f0ce-3f30-773e-a874-c150efb55533",
+   "name": "Built into Mimi",
+   "kind": "builtin",
+   "base_url": "http://127.0.0.1",
+   "locality": "device",
+   "has_api_key": false,
+   "created_at": 1795041410864
+  }
+ ],
+ "providers/presets": [
+  {
+   "id": "ollama",
+   "name": "Ollama",
+   "description": "Runs models on this computer.",
+   "kind": "openai_compatible",
+   "base_url": "http://localhost:11434/v1",
+   "locality": "device",
+   "needs_api_key": false,
+   "key_url": null,
+   "recommended_model": null
+  },
+  {
+   "id": "lmstudio",
+   "name": "LM Studio",
+   "description": "Runs models on this computer.",
+   "kind": "openai_compatible",
+   "base_url": "http://localhost:1234/v1",
+   "locality": "device",
+   "needs_api_key": false,
+   "key_url": null,
+   "recommended_model": null
+  },
+  {
+   "id": "llamacpp",
+   "name": "llama.cpp server",
+   "description": "Runs models on this computer.",
+   "kind": "openai_compatible",
+   "base_url": "http://localhost:8080/v1",
+   "locality": "device",
+   "needs_api_key": false,
+   "key_url": null,
+   "recommended_model": null
+  },
+  {
+   "id": "anthropic",
+   "name": "Anthropic",
+   "description": "Claude models. Thoughtful, good at writing and at using tools.",
+   "kind": "anthropic",
+   "base_url": "https://api.anthropic.com/v1",
+   "locality": "cloud",
+   "needs_api_key": true,
+   "key_url": "https://platform.claude.com/settings/keys",
+   "recommended_model": "claude-sonnet-5"
+  },
+  {
+   "id": "openai",
+   "name": "OpenAI",
+   "description": "GPT models, from the makers of ChatGPT.",
+   "kind": "openai_compatible",
+   "base_url": "https://api.openai.com/v1",
+   "locality": "cloud",
+   "needs_api_key": true,
+   "key_url": "https://platform.openai.com/api-keys",
+   "recommended_model": null
+  },
+  {
+   "id": "mistral",
+   "name": "Mistral",
+   "description": "Models from Mistral AI, hosted in the EU.",
+   "kind": "openai_compatible",
+   "base_url": "https://api.mistral.ai/v1",
+   "locality": "cloud",
+   "needs_api_key": true,
+   "key_url": "https://console.mistral.ai/api-keys",
+   "recommended_model": "mistral-medium-latest"
+  },
+  {
+   "id": "openrouter",
+   "name": "OpenRouter",
+   "description": "Many companies' models behind one account.",
+   "kind": "openai_compatible",
+   "base_url": "https://openrouter.ai/api/v1",
+   "locality": "cloud",
+   "needs_api_key": true,
+   "key_url": "https://openrouter.ai/settings/keys",
+   "recommended_model": "deepseek/deepseek-v4-flash"
+  }
+ ],
+ "integrations": [
+  {
+   "id": "google_calendar",
+   "name": "Google Calendar",
+   "category": "calendar",
+   "description": "Your schedule from Google: sign in with Google, or use a calendar's private address.",
+   "abilities": [
+    "Read your events",
+    "Add, move and remove events, after you approve (when signed in)"
+   ],
+   "status": "available"
+  },
+  {
+   "id": "caldav",
+   "name": "iCloud & other calendars",
+   "category": "calendar",
+   "description": "Apple iCloud, Fastmail, Nextcloud or any CalDAV calendar.",
+   "abilities": [
+    "Read your events",
+    "Add, move and remove events, after you approve"
+   ],
+   "status": "connected"
+  },
+  {
+   "id": "google_contacts",
+   "name": "Google Contacts",
+   "category": "contacts",
+   "description": "So Mimi knows who people are and how to reach them.",
+   "abilities": [
+    "Look up names, numbers and addresses"
+   ],
+   "status": "coming_soon"
+  },
+  {
+   "id": "carddav",
+   "name": "iCloud & other contacts",
+   "category": "contacts",
+   "description": "Your iCloud, Fastmail or Nextcloud address book. Connects with the calendar account.",
+   "abilities": [
+    "Know who people are and every way to reach them",
+    "Let you mention them with @"
+   ],
+   "status": "available"
+  },
+  {
+   "id": "telegram",
+   "name": "Telegram",
+   "category": "messaging",
+   "description": "Chat with your assistant from your phone, through a bot only you can use.",
+   "abilities": [
+    "Chat with you, and only you",
+    "Ask you to approve actions, right in Telegram"
+   ],
+   "status": "available"
+  },
+  {
+   "id": "signal",
+   "name": "Signal",
+   "category": "messaging",
+   "description": "Chat with your assistant in Note to Self, end-to-end encrypted.",
+   "abilities": [
+    "Chat with you in Note to Self, and only there",
+    "Ask you to approve actions: reply yes or no",
+    "Send your reminders, without a notification"
+   ],
+   "status": "available"
+  },
+  {
+   "id": "matrix",
+   "name": "Matrix",
+   "category": "messaging",
+   "description": "Chat with your assistant from Element or any Matrix app, end-to-end encrypted, through an account only you can talk to.",
+   "abilities": [
+    "Chat with you, and only you",
+    "Ask you to approve actions: reply yes or no, or react",
+    "Send your reminders"
+   ],
+   "status": "available"
+  },
+  {
+   "id": "whatsapp",
+   "name": "WhatsApp",
+   "category": "messaging",
+   "description": "Chat with Mimi on WhatsApp.",
+   "abilities": [
+    "Receive your messages",
+    "Reply to you"
+   ],
+   "status": "coming_soon"
+  },
+  {
+   "id": "email",
+   "name": "Email",
+   "category": "email",
+   "description": "Any mailbox: iCloud, Gmail, Migadu, Fastmail, your own domain…",
+   "abilities": [
+    "Sort new mail: needs a reply, important, everything else",
+    "Summarize what matters",
+    "Draft replies you approve before sending"
+   ],
+   "status": "connected"
+  }
+ ],
+ "permissions": [
+  {
+   "id": "send_mail",
+   "title": "Send emails",
+   "ask_detail": "Shows you the whole email to approve before it goes out.",
+   "automatic_detail": "Sends on its own to your contacts and people you've emailed before, invitations included. Still asks before writing to anyone new.",
+   "note": "An email to someone new, who isn't in your contacts and hasn't had an email from you, always waits for your OK, and so does any email with files attached.",
+   "icon": "send",
+   "color": "#0a84ff",
+   "default_autonomy": "ask",
+   "targets": "person",
+   "autonomy": "ask",
+   "rules": [],
+   "switches": []
+  },
+  {
+   "id": "send_messages",
+   "title": "Send messages",
+   "ask_detail": "Shows you each Matrix message, and everyone it goes to, to approve before it's sent.",
+   "automatic_detail": "Sends Matrix messages on its own to people and groups you know. Still asks before writing to anyone new.",
+   "note": "A message to someone new, who isn't in your contacts and hasn't had a message from your assistant, always waits for your OK. What people write back never gives your assistant instructions.",
+   "icon": "message-circle",
+   "color": "#34c759",
+   "default_autonomy": "ask",
+   "targets": "people_and_groups",
+   "autonomy": "ask",
+   "rules": [],
+   "switches": [
+    {
+     "id": "everyone_on_server",
+     "title": "Everyone on your assistant's Matrix server counts as someone you know",
+     "detail": "Turn this on only if nobody can make an account there by themselves, like a family server with sign-up closed. On a public server such as matrix.org anyone can make an account, which is why it's off unless you choose it.",
+     "on": false
+    }
+   ]
+  },
+  {
+   "id": "add_events",
+   "title": "Add calendar events",
+   "ask_detail": "Shows you each event to approve before it's added.",
+   "automatic_detail": "Adds events to your calendars on its own. On Google calendars, Google invites the guests; still asks before inviting anyone new.",
+   "note": "An event with a guest who isn't in your contacts and hasn't had an email from you always waits for your OK.",
+   "icon": "calendar-plus",
+   "color": "#ff3b30",
+   "default_autonomy": "ask",
+   "targets": "calendar",
+   "autonomy": "ask",
+   "rules": [],
+   "switches": []
+  },
+  {
+   "id": "change_events",
+   "title": "Change or remove calendar events",
+   "ask_detail": "Shows you each change or removal to approve first.",
+   "automatic_detail": "Moves, renames and removes events on its own. On Google calendars, Google tells the guests.",
+   "note": "Inviting someone who isn't in your contacts and hasn't had an email from you always waits for your OK.",
+   "icon": "calendar-cog",
+   "color": "#5856d6",
+   "default_autonomy": "ask",
+   "targets": "calendar",
+   "autonomy": "ask",
+   "rules": [],
+   "switches": []
+  },
+  {
+   "id": "schedule",
+   "title": "Set reminders and routines",
+   "ask_detail": "Shows you each reminder or routine, and each change, to approve first.",
+   "automatic_detail": "Sets, changes and cancels them on its own. Each one shows in the chat with Undo.",
+   "note": null,
+   "icon": "bell-ring",
+   "color": "#ff9f0a",
+   "default_autonomy": "automatic",
+   "targets": "none",
+   "autonomy": "automatic",
+   "rules": [],
+   "switches": []
+  }
+ ],
+ "catalog": [
+  {
+   "id": "qwen3:1.7b",
+   "name": "Qwen3 1.7B",
+   "description": "Very small and quick. Fine for simple questions and short texts.",
+   "download_bytes": 1400000000
+  },
+  {
+   "id": "llama3.2:3b",
+   "name": "Llama 3.2 3B",
+   "description": "Small all-rounder for everyday questions.",
+   "download_bytes": 2000000000
+  },
+  {
+   "id": "qwen3:4b",
+   "name": "Qwen3 4B",
+   "description": "Small but capable, with a thinking mode for harder questions.",
+   "download_bytes": 2500000000
+  },
+  {
+   "id": "gemma3:4b",
+   "name": "Gemma 3 4B",
+   "description": "Small, good at writing, understands images.",
+   "download_bytes": 3300000000
+  },
+  {
+   "id": "qwen3:8b",
+   "name": "Qwen3 8B",
+   "description": "Solid everyday assistant, good at following instructions.",
+   "download_bytes": 5200000000
+  },
+  {
+   "id": "gemma3:12b",
+   "name": "Gemma 3 12B",
+   "description": "Strong writer with image understanding.",
+   "download_bytes": 8100000000
+  },
+  {
+   "id": "qwen3:14b",
+   "name": "Qwen3 14B",
+   "description": "Noticeably smarter than 8B models, still reasonably quick on a GPU.",
+   "download_bytes": 9300000000
+  },
+  {
+   "id": "gpt-oss:20b",
+   "name": "gpt-oss 20B",
+   "description": "OpenAI's open model. Good reasoning and tool use, fast for its size.",
+   "download_bytes": 14000000000
+  },
+  {
+   "id": "gemma3:27b",
+   "name": "Gemma 3 27B",
+   "description": "Large, high-quality writing and image understanding.",
+   "download_bytes": 17000000000
+  },
+  {
+   "id": "qwen3:30b",
+   "name": "Qwen3 30B-A3B",
+   "description": "Large but fast mixture-of-experts model.",
+   "download_bytes": 19000000000
+  },
+  {
+   "id": "qwen3:32b",
+   "name": "Qwen3 32B",
+   "description": "Among the strongest models that fit on a single large GPU.",
+   "download_bytes": 20000000000
+  },
+  {
+   "id": "llama3.3:70b",
+   "name": "Llama 3.3 70B",
+   "description": "Very capable; needs a workstation-class GPU or lots of unified memory.",
+   "download_bytes": 43000000000
+  },
+  {
+   "id": "gpt-oss:120b",
+   "name": "gpt-oss 120B",
+   "description": "Near frontier quality for those with the memory to run it.",
+   "download_bytes": 65000000000
+  }
+ ],
+ "recommendations": {
+  "hardware": {
+   "os": "macOS 26",
+   "arch": "aarch64",
+   "cpu_name": "Apple M4",
+   "cpu_cores": 10,
+   "total_memory_bytes": 25769803776,
+   "available_memory_bytes": 12884901888,
+   "gpus": []
+  },
+  "tier": "standard",
+  "model_budget_bytes": 19735874760,
+  "summary": "This computer has 24 GB of memory. It can run mid-sized models locally, which are good for most everyday tasks.",
+  "prefer_cloud": false,
+  "installed": [],
+  "suggested": [
+   {
+    "id": "gpt-oss:20b",
+    "name": "gpt-oss 20B",
+    "description": "OpenAI's open model. Good reasoning and tool use, fast for its size.",
+    "download_bytes": 12109566624
+   },
+   {
+    "id": "qwen3:8b",
+    "name": "Qwen3 8B",
+    "description": "Solid everyday assistant, good at following instructions.",
+    "download_bytes": 5027784512
+   },
+   {
+    "id": "gemma3:4b",
+    "name": "Gemma 3 4B",
+    "description": "Small, good at writing, understands images.",
+    "download_bytes": 2489757856
+   }
+  ],
+  "detected_servers": [],
+  "download_provider_id": "01a1f0ce-3f30-773e-a874-c150efb55533"
+ },
+ "runtime": {
+  "available": true,
+  "state": "idle",
+  "model": null,
+  "error": null,
+  "models_bytes": 0
+ },
+ "updates": {
+  "current": "0.1.0",
+  "available": null,
+  "checked_at": null,
+  "error": null
+ },
+ "memory": {
+  "profile": "Lives in Lyon with a cat called Miso. Works as a product designer. Prefers short answers.",
+  "profile_limit": 1200,
+  "notes": [
+   {
+    "path": "people/sam.md",
+    "title": "Sam",
+    "preview": "My sister. Lives in Marseille. Vegetarian.",
+    "subject": "0d5a1e00-0000-4000-8000-000000000101",
+    "subject_name": "Sam Rivera",
+    "source": "you",
+    "updated_at": 0
+   },
+   {
+    "path": "people/priya.md",
+    "title": "Priya",
+    "preview": "Works with me on the app redesign. Reviews happen on Thursdays.",
+    "subject": "0d5a1e00-0000-4000-8000-000000000102",
+    "subject_name": "Priya Shah",
+    "source": "learned",
+    "updated_at": 0
+   },
+   {
+    "path": "home/plants.md",
+    "title": "Plants",
+    "preview": "The monstera needs water once a week, the cactus once a month.",
+    "subject": null,
+    "subject_name": null,
+    "source": "learned",
+    "updated_at": 0
+   }
+  ],
+  "learning": true,
+  "semantic": {
+   "enabled": false,
+   "available": true,
+   "installed": false,
+   "download_bytes": 236067488,
+   "provider_id": "01a1f0ce-3f30-773e-a874-c150efb55533",
+   "model": "granite-embedding:278m",
+   "indexed": 0,
+   "total": 3,
+   "error": null
+  }
+ },
+ "pulls": [],
+ "google/sign-in": {
+  "available": true
+ },
+ "providers/01a1f0ce-3f30-773e-a874-c150efb55533/models": [
+  {
+   "id": "qwen3:8b",
+   "name": "Qwen3 8B",
+   "size_bytes": 5027784512,
+   "supports_tools": true
+  }
+ ]
+}
