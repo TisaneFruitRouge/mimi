@@ -98,8 +98,10 @@ import {
   BulkMenuItems,
   clickChoice,
   DeleteConversations,
+  RowCheck,
   rowChosen,
   SelectionSummary,
+  tickChoice,
   useBulkMail,
   useShownThreads,
 } from "@/features/mail/selection";
@@ -376,6 +378,8 @@ export function MailView({
   // Conversations chosen together (⌘/Ctrl-click, Shift-click, X, ⌘/Ctrl A): see
   // `selection.tsx`. Empty unless several are, or X started a choice.
   const [chosenState, setChosen] = useState<number[]>([]);
+  // The last conversation ticked by its circle: where Shift-clicking a circle starts.
+  const lastTick = useRef<number | null>(null);
   // Conversations being deleted: gone from the list at once (the server's move to the
   // Trash follows), back if it fails. Kept apart from the query cache, so a refresh that
   // lands meanwhile can't bring them back for a moment.
@@ -420,7 +424,9 @@ export function MailView({
     setQuery(q);
   };
   const chosen = chosenState.filter((id) => shown.some((t) => t.id === id));
-  const many = chosen.length > 1;
+  // Several chosen, or one ticked by its circle with nothing open (X on the open one
+  // keeps it open).
+  const many = chosen.length > 1 || (chosen.length === 1 && selected === null);
   // What "Delete…" is asking about, wherever it was chosen (a menu, the reader, a key):
   // one dialog, one way of deleting.
   const [deleting, setDeleting] = useState<{ ids: number[]; subject: string | null } | null>(null);
@@ -516,6 +522,14 @@ export function MailView({
     setComposing(null);
     setSelected(next.open);
   };
+  // A row's circle: chooses it without opening it, and the reader shows what's chosen.
+  const tick = (id: number, e: React.MouseEvent) => {
+    const ids = shown.map((t) => t.id);
+    setChosen(tickChoice(ids, chosen, lastTick.current, id, e.shiftKey));
+    lastTick.current = id;
+    setComposing(null);
+    setSelected(null);
+  };
   // What an action applies to: the chosen conversations, else the one open.
   const targets = many ? chosen : selected !== null && !composing ? [selected] : [];
   const targetThreads = shown.filter((t) => targets.includes(t.id));
@@ -558,6 +572,8 @@ export function MailView({
         askDelete: () => askDelete(chosen),
         clear: () => setChosen([]),
         canArchive,
+        total: shown.length,
+        chooseAll: () => setChosen(shown.map((t) => t.id)),
       }
     : null;
   const move = (by: number) => {
@@ -702,6 +718,7 @@ export function MailView({
         canArchive={canArchive}
         chosen={chosen}
         onChoose={choose}
+        onTick={tick}
         bulk={bulk}
       />
       )}
@@ -1158,6 +1175,7 @@ function ThreadList({
   onSelect,
   chosen,
   onChoose,
+  onTick,
   bulk,
 }: {
   view: MailBox;
@@ -1187,6 +1205,8 @@ function ThreadList({
   chosen: number[];
   /** A click on a row (`null`: "Open" in its menu): ⌘/Ctrl- and Shift-click choose several. */
   onChoose: (id: number, e: React.MouseEvent | null) => void;
+  /** A click on a row's circle: chooses it without opening it (Shift: a range). */
+  onTick: (id: number, e: React.MouseEvent) => void;
   /** What can be done to the chosen ones, while several are. */
   bulk: Bulk | null;
 }) {
@@ -1313,6 +1333,14 @@ function ThreadList({
             canArchive={canArchive}
             onDelete={() => onAskDelete(t)}
             bulk={bulk && chosen.includes(t.id) ? <BulkMenuItems bulk={bulk} folders={overview.folders} folder={folder} /> : null}
+            check={
+              <RowCheck
+                checked={chosen.includes(t.id)}
+                selecting={chosen.length > 0}
+                onTick={(e) => onTick(t.id, e)}
+                className="absolute top-[14px] left-3"
+              />
+            }
           >
             <ThreadRow
               thread={t}
@@ -1374,6 +1402,7 @@ function ThreadMenu({
   canArchive,
   onDelete,
   bulk,
+  check,
   children,
 }: {
   thread: MailThread;
@@ -1386,6 +1415,8 @@ function ThreadMenu({
   onDelete: () => void;
   /** While this row is one of several chosen: their menu instead (`selection.tsx`). */
   bulk?: React.ReactNode;
+  /** The circle that chooses it (`RowCheck`), over its picture. */
+  check?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const fail = (e: unknown) => toast.error((e as Error).message);
@@ -1397,6 +1428,7 @@ function ThreadMenu({
       <ContextMenuTrigger asChild>
         <div className="group/row relative flex shrink-0 flex-col">
           {children}
+          {check}
           {/* The row's star, beside it rather than in it: a button can't hold a button. */}
           <RowFlag thread={t} className="absolute top-[49px] left-[18px]" />
         </div>

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { keepPreviousData, type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Archive, FolderPlus, Layers, Mail, MailOpen, Trash2, X } from "lucide-react";
+import { Archive, Check, FolderPlus, Layers, Mail, MailOpen, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import type { MailBatchAction } from "@/bindings/MailBatchAction";
@@ -37,12 +37,13 @@ import {
 import { FlagStar } from "@/features/mail/flag";
 import { FolderGlyph } from "@/features/mail/folder-looks";
 import { api, keys, type MailScope } from "@/lib/api";
-import { isMac } from "@/lib/platform";
+import { cn } from "cn";
 
 /**
- * Choosing several conversations and acting on them at once. ⌘/Ctrl-click adds or
- * removes one, Shift-click takes the range from the open one, ⌘/Ctrl A in the list (or X
- * on each) takes them all; with more than one chosen the reader shows what's chosen and
+ * Choosing several conversations and acting on them at once. The circle over a row's
+ * picture (shown on hover, and on every row once something is chosen) ticks it, ⌘/Ctrl-
+ * click adds or removes one, Shift-click takes the range from the open one, ⌘/Ctrl A in
+ * the list (or X on each) takes them all; with more than one chosen the reader shows what's chosen and
  * what can be done. Each action is one request (`POST /v1/mail/threads/batch`), done in
  * one session per mail account; what fails is said in plain words.
  */
@@ -108,6 +109,23 @@ export function clickChoice(
     }
   }
   return { chosen: [], open: id };
+}
+
+/**
+ * A tick in a row's circle: adds it to the chosen ones or takes it out, without opening
+ * anything. Shift takes everything from the last one ticked to it, as in mail apps.
+ */
+export function tickChoice(list: number[], chosen: number[], last: number | null, id: number, shift: boolean): number[] {
+  if (shift && last !== null && last !== id) {
+    const from = list.indexOf(last);
+    const to = list.indexOf(id);
+    if (from !== -1 && to !== -1) {
+      const [lo, hi] = from < to ? [from, to] : [to, from];
+      const range = list.slice(lo, hi + 1);
+      return [...chosen.filter((x) => !range.includes(x)), ...range];
+    }
+  }
+  return chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
 }
 
 /** Whether a row shows as selected: the chosen ones, and the one open beside them. */
@@ -202,6 +220,9 @@ export interface Bulk {
   clear: () => void;
   /** Archiving means something here (not in the Archive itself). */
   canArchive: boolean;
+  /** How many conversations the list shows, and choosing them all. */
+  total: number;
+  chooseAll: () => void;
 }
 
 const anyUnread = (b: Bulk) => b.threads.some((t) => t.unread);
@@ -228,7 +249,7 @@ export function SelectionSummary({
       <div className="flex flex-col gap-1">
         <h2 className="type-headline">{plural(bulk.ids.length)} selected</h2>
         <p className="type-callout text-muted-foreground">
-          {isMac ? "⌘" : "Ctrl"}-click to add or remove one, Shift-click to take a range. Esc clears.
+          Click the circle beside a conversation to add or take it out. Shift-click takes a range.
         </p>
       </div>
       <div className="flex max-w-[460px] flex-wrap justify-center gap-2">
@@ -271,10 +292,68 @@ export function SelectionSummary({
           <Trash2 /> Delete…
         </Button>
       </div>
-      <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={bulk.clear}>
-        Clear selection
-      </Button>
+      <div className="flex gap-1">
+        {bulk.ids.length < bulk.total && (
+          <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={bulk.chooseAll}>
+            Select all {bulk.total}
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={bulk.clear}>
+          Clear selection
+        </Button>
+      </div>
     </div>
+  );
+}
+
+/**
+ * The circle over a row's picture that ticks it. Beside the row rather than in it (a
+ * button can't hold a button); hidden until the row is hovered, unless something is
+ * already chosen, so choosing several needs no keys held.
+ */
+export function RowCheck({
+  checked,
+  selecting,
+  onTick,
+  className,
+}: {
+  checked: boolean;
+  /** Something is chosen: every row shows its circle. */
+  selecting: boolean;
+  onTick: (e: React.MouseEvent) => void;
+  className?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      tabIndex={-1}
+      aria-checked={checked}
+      aria-label="Select"
+      title={checked ? "Take out of the selection" : "Select"}
+      onClick={(e) => {
+        e.stopPropagation();
+        onTick(e);
+      }}
+      className={cn(
+        "flex size-8 items-center justify-center rounded-full transition-opacity",
+        selecting
+          ? "opacity-100"
+          : "pointer-events-none opacity-0 group-hover/row:pointer-events-auto group-hover/row:opacity-100",
+        className,
+      )}
+    >
+      <span
+        className={cn(
+          "flex size-[22px] items-center justify-center rounded-full transition-colors",
+          checked
+            ? "bg-lime text-lime-ink"
+            : "bg-background shadow-[inset_0_0_0_1.5px_var(--faint)]",
+        )}
+      >
+        {checked && <Check className="size-3.5" strokeWidth={3} />}
+      </span>
+    </button>
   );
 }
 

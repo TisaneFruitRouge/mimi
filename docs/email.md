@@ -844,13 +844,17 @@ actions; there's no assistant tool for it.
 - No undo, as for the single actions: read and flag are undone by doing them again;
   Delete asks first and says the Trash keeps them.
 
-In the panel (`features/mail/selection.tsx`): ⌘/Ctrl-click adds or removes a
+In the panel (`features/mail/selection.tsx`): the circle over a row's picture
+(`RowCheck`, shown on hover, and on every row once anything is chosen) ticks it without
+opening it, and Shift-clicking a circle takes the range from the last one ticked
+(`tickChoice`), so no keys need holding. ⌘/Ctrl-click adds or removes a
 conversation, Shift-click takes the range from the open one, ⌘/Ctrl A (with the list
 focused) takes every conversation shown, and X adds or removes the open one. With more
-than one chosen, the reader shows "4 conversations selected" with Archive (not in the
+than one chosen, or one ticked by its circle (which closes the open conversation), the
+reader shows "4 conversations selected" with Archive (not in the
 Archive view), Mark as read / unread, Flag / Remove flag, Add to folder (and "Remove
-from" in a folder), Delete…, and Clear selection; a chosen row's right-click menu has
-the same. Esc clears the selection; changing view, folder or account clears it too.
+from" in a folder), Delete…, "Select all 42" (while not all are) and Clear selection; a
+chosen row's right-click menu has the same. Esc clears the selection; changing view, folder or account clears it too.
 Archived and deleted conversations leave the list at once and come back if the server
 refuses; the open one's place is taken by the next.
 
