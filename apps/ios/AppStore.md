@@ -20,7 +20,7 @@ What you can do with a paired computer
 - Set reminders and schedule a morning briefing.
 - Review what Mimi wants to send or change. By default, it waits for your approval.
 
-To use your own data, you need Mimi running on a Mac or Linux computer with Settings › Phone. The v0.1.0 desktop download doesn’t include phone pairing yet. See the Mimi website for setup instructions.
+To use your own data, you need Mimi 0.2.0 or later running on a Mac or Linux computer. See the Mimi website for setup instructions.
 
 Choose “Pair a phone” on your computer and scan the code with your iPhone. Keep the computer awake and connected while you use the app.
 
